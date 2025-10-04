@@ -1,0 +1,236 @@
+import React, { useState, useEffect } from 'react';
+import Header from './components/Header';
+import { Dashboard } from './components/Dashboard';
+import { TicketForm } from './components/TicketForm';
+import { TicketList } from './components/TicketList';
+import { AdminPanel } from './components/AdminPanel';
+import { LoginForm } from './components/LoginForm';
+import { LandingPage } from './components/LandingPage';
+import { AddUserSection } from './components/AddUserSection';
+
+export interface User {
+  id: string;
+  name: string;
+  nrp: string;
+  unit: string;
+  role: 'user' | 'admin' | 'technician';
+}
+
+export interface Ticket {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  submittedBy: string;
+  assignedTo?: string;
+  createdAt: string;
+  updatedAt: string;
+  unit: string;
+  contactInfo: string;
+}
+
+function App() {
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentView, setCurrentView] = useState<'landing' | 'dashboard' | 'submit' | 'tickets' | 'admin' | 'kelola-user' | 'tambah-user'>('landing');
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [users, setUsers] = useState<User[]>([
+    { id: '1', name: 'AKP Budi Santoso', nrp: '12345678', unit: 'Reskrim', role: 'user' },
+    { id: '2', name: 'AKBP Siti Rahayu', nrp: '87654321', unit: 'TIK', role: 'admin' },
+    { id: '3', name: 'Bripka Dwi', nrp: '11223344', unit: 'IT', role: 'technician' }
+  ]);
+  const addUser = (user: Omit<User, 'id'>) => {
+    setUsers(prev => [
+      { ...user, id: Date.now().toString() },
+      ...prev
+    ]);
+  };
+  const deleteUser = (id: string) => {
+    setUsers(prev => prev.filter(u => u.id !== id));
+  };
+  const editUser = (id: string, updates: Partial<User>) => {
+    setUsers(prev => prev.map(u => u.id === id ? { ...u, ...updates } : u));
+  };
+
+  useEffect(() => {
+    // Load sample data
+    const sampleTickets: Ticket[] = [
+      {
+        id: '1',
+        title: 'Koneksi Internet Lambat di Ruang Reskrim',
+        description: 'Koneksi internet sangat lambat sejak kemarin, mengganggu proses input data kasus',
+        category: 'Network',
+        priority: 'high',
+        status: 'in_progress',
+        submittedBy: 'AKP Budi Santoso',
+        assignedTo: 'IT Support Team',
+        createdAt: '2025-01-15T08:30:00Z',
+        updatedAt: '2025-01-15T10:15:00Z',
+        unit: 'Reskrim',
+        contactInfo: '0812-3456-7890'
+      },
+      {
+        id: '2',
+        title: 'Printer Canon di Ruang Admin Rusak',
+        description: 'Printer tidak bisa mencetak dokumen, indikator error menyala merah',
+        category: 'Hardware',
+        priority: 'medium',
+        status: 'open',
+        submittedBy: 'Brigadir Sari Dewi',
+        createdAt: '2025-01-15T09:45:00Z',
+        updatedAt: '2025-01-15T09:45:00Z',
+        unit: 'Administrasi',
+        contactInfo: '0813-9876-5432'
+      }
+    ];
+    setTickets(sampleTickets);
+  }, []);
+
+  const handleLogin = (user: User) => {
+    setCurrentUser(user);
+    setCurrentView('dashboard');
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCurrentView('landing');
+  };
+
+  const addTicket = (ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => {
+    const newTicket: Ticket = {
+      ...ticket,
+      id: Date.now().toString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    setTickets(prev => [newTicket, ...prev]);
+  };
+
+  const updateTicket = (ticketId: string, updates: Partial<Ticket>) => {
+    setTickets(prev => prev.map(ticket => 
+      ticket.id === ticketId 
+        ? { ...ticket, ...updates, updatedAt: new Date().toISOString() }
+        : ticket
+    ));
+  };
+
+  if (!currentUser && currentView !== 'landing') {
+    return <LoginForm onLogin={handleLogin} />;
+  }
+
+  return (
+    <div className={`min-h-screen w-full flex flex-col ${currentView === 'landing' ? 'bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700' : 'bg-gray-50'}`}>
+      {currentUser && (
+        <Header 
+          user={currentUser}
+          currentView={currentView}
+          onViewChange={setCurrentView}
+          onLogout={handleLogout}
+          onShowUserManagement={currentUser.role === 'admin' ? () => setShowUserModal(true) : undefined}
+        />
+      )}
+
+      {/* Halaman Kelola Pengguna (bukan modal) */}
+      {currentView === 'kelola-user' && (
+        <div className="max-w-3xl mx-auto mt-8">
+          <div className="bg-white rounded-xl shadow-lg p-6 mb-8 flex items-center justify-between">
+            <h2 className="text-xl font-bold">Kelola Pengguna</h2>
+            {/* Tombol ke form tambah pengguna */}
+            <button
+              onClick={() => setCurrentView('tambah-user')}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold"
+            >
+              <span>Tambah Pengguna</span>
+            </button>
+          </div>
+          <div className="bg-white rounded-xl shadow-lg p-0 overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="bg-blue-50">
+                  <th className="px-4 py-3 text-left font-semibold text-gray-700">Nama</th>
+                  <th className="px-4 py-3 text-left font-semibold text-gray-700">NRP</th>
+                  <th className="px-4 py-3 text-left font-semibold text-gray-700">Unit</th>
+                  <th className="px-4 py-3 text-left font-semibold text-gray-700">Role</th>
+                  <th className="px-4 py-3 text-left font-semibold text-gray-700">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map(user => (
+                  <tr key={user.id} className="even:bg-gray-50 hover:bg-blue-50 transition-colors">
+                    <td className="px-4 py-3 font-medium text-gray-900">{user.name}</td>
+                    <td className="px-4 py-3">{user.nrp}</td>
+                    <td className="px-4 py-3">{user.unit}</td>
+                    <td className="px-4 py-3 capitalize">
+                      <span className="px-3 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800 border border-gray-200">{user.role}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button onClick={() => deleteUser(user.id)} className="px-3 py-1 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 font-medium">Hapus</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Halaman form tambah pengguna */}
+      {currentView === 'tambah-user' && (
+        <div className="max-w-lg mx-auto mt-8 bg-white rounded-xl shadow-lg p-8">
+          <h2 className="text-xl font-bold mb-4">Tambah Pengguna</h2>
+          <AddUserSection addUser={addUser} />
+          <button
+            onClick={() => setCurrentView('kelola-user')}
+            className="mt-4 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
+          >
+            Kembali ke Daftar Pengguna
+          </button>
+        </div>
+      )}
+      
+      <main className="container mx-auto px-4 py-6">
+        {currentView === 'landing' && (
+          <LandingPage onGetStarted={() => setCurrentView('dashboard')} />
+        )}
+        
+        {currentView === 'dashboard' && currentUser && (
+          <Dashboard 
+            user={currentUser}
+            tickets={tickets}
+            onViewChange={setCurrentView}
+          />
+        )}
+        
+        {currentView === 'submit' && currentUser && (
+          <TicketForm 
+            user={currentUser}
+            onSubmit={addTicket}
+            onCancel={() => setCurrentView('dashboard')}
+          />
+        )}
+        
+        {currentView === 'tickets' && currentUser && (
+          <TicketList 
+            tickets={currentUser.role === 'admin' ? tickets : tickets.filter(t => t.submittedBy === currentUser.name)}
+            currentUser={currentUser}
+            onUpdateTicket={updateTicket}
+          />
+        )}
+        
+        {currentView === 'admin' && currentUser?.role === 'admin' && (
+          <AdminPanel 
+            tickets={tickets}
+            onUpdateTicket={updateTicket}
+            users={users}
+            onAddUser={addUser}
+            onDeleteUser={deleteUser}
+            onEditUser={editUser}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
+export default App;
