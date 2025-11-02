@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Home, FileText, List, Settings, Users, UserCheck, Wrench } from 'lucide-react';
 
 interface User {
   name: string;
@@ -29,9 +30,7 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout }) => {
           {/* Logo + Judul */}
           <div className="flex items-center space-x-3">
             <div className="flex items-center">
-              <div className="h-10 w-10 bg-white rounded-full flex items-center justify-center">
-                <span className="text-blue-900 font-bold text-sm">POLDA</span>
-              </div>
+              <img src="/foto/polda.png" alt="Logo POLDA" className="h-10 w-10 object-contain" />
             </div>
             <div>
               <h1 className="text-xl font-bold">Helpdesk TIK Polda Jateng</h1>
@@ -65,36 +64,26 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout }) => {
                   : 'text-blue-200 hover:bg-blue-800 hover:text-white'
               }`}
             >
-              <span className="text-xs font-medium">[Home]</span>
+              <Home className="h-4 w-4" />
               <span>Dashboard</span>
             </Link>
 
-            <Link
-              to="/tickets/submit"
-              className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-                location.pathname === '/tickets/submit'
-                  ? 'bg-blue-700 text-white'
-                  : 'text-blue-200 hover:bg-blue-800 hover:text-white'
-              }`}
-            >
-              <span className="text-xs font-medium">[New]</span>
-              <span>Submit Ticket</span>
-            </Link>
-
-            <Link
-              to="/tickets"
-              className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-                location.pathname === '/tickets'
-                  ? 'bg-blue-700 text-white'
-                  : 'text-blue-200 hover:bg-blue-800 hover:text-white'
-              }`}
-            >
-              <span className="text-xs font-medium">[List]</span>
-              <span>My Tickets</span>
-            </Link>
-
+            {/* Admin Navigation */}
             {user.role === 'admin' && (
               <>
+
+                <Link
+                  to="/dispatcher"
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+                    location.pathname === '/dispatcher'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-blue-200 hover:bg-blue-800 hover:text-white'
+                  }`}
+                >
+                  <UserCheck className="h-4 w-4" />
+                  <span>Dispatcher</span>
+                </Link>
+
                 <Link
                   to="/admin"
                   className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
@@ -103,7 +92,7 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout }) => {
                       : 'text-blue-200 hover:bg-blue-800 hover:text-white'
                   }`}
                 >
-                  <span className="text-xs font-medium">[Admin]</span>
+                  <Settings className="h-4 w-4" />
                   <span>Admin Panel</span>
                 </Link>
 
@@ -115,8 +104,52 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout }) => {
                       : 'text-blue-200 hover:bg-blue-800 hover:text-white'
                   }`}
                 >
-                  <span className="text-xs font-medium">[Users]</span>
+                  <Users className="h-4 w-4" />
                   <span>Kelola Pengguna</span>
+                </Link>
+              </>
+            )}
+
+            {/* Technician Navigation */}
+            {user.role === 'technician' && (
+              <Link
+                to="/technician"
+                className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+                  location.pathname === '/technician'
+                    ? 'bg-blue-700 text-white'
+                    : 'text-blue-200 hover:bg-blue-800 hover:text-white'
+                }`}
+              >
+                <Wrench className="h-4 w-4" />
+                <span>My Assignments</span>
+              </Link>
+            )}
+
+            {/* User Navigation */}
+            {user.role === 'user' && (
+              <>
+                <Link
+                  to="/tickets/submit"
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+                    location.pathname === '/tickets/submit'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-blue-200 hover:bg-blue-800 hover:text-white'
+                  }`}
+                >
+                  <FileText className="h-4 w-4" />
+                  <span>Submit Ticket</span>
+                </Link>
+
+                <Link
+                  to="/tickets"
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+                    location.pathname === '/tickets'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-blue-200 hover:bg-blue-800 hover:text-white'
+                  }`}
+                >
+                  <List className="h-4 w-4" />
+                  <span>My Tickets</span>
                 </Link>
               </>
             )}

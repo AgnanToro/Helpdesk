@@ -7,10 +7,10 @@ interface ProgressChartProps {
 
 export const ProgressChart: React.FC<ProgressChartProps> = ({ tickets }) => {
   const total = tickets.length;
-  const open = tickets.filter(t => t.status === 'open').length;
-  const inProgress = tickets.filter(t => t.status === 'in_progress').length;
-  const resolved = tickets.filter(t => t.status === 'resolved').length;
-  const closed = tickets.filter(t => t.status === 'closed').length;
+  const open = tickets.filter(t => ['new', 'pending', 'validated'].includes(t.status.toLowerCase())).length;
+  const inProgress = tickets.filter(t => ['assigned', 'in_progress'].includes(t.status.toLowerCase())).length;
+  const resolved = tickets.filter(t => ['completed', 'closed'].includes(t.status.toLowerCase())).length;
+  const closed = tickets.filter(t => t.status.toLowerCase() === 'closed').length;
 
   const data = [
     { label: 'Open', value: open, color: '#3B82F6' },

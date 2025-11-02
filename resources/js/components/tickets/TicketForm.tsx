@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Ticket } from '../../types';
 import { ArrowLeft, Send, X, AlertCircle } from 'lucide-react';
@@ -6,6 +6,12 @@ import { ArrowLeft, Send, X, AlertCircle } from 'lucide-react';
 interface TicketFormProps {
   user: User;
   onSubmit: (ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => void;
+}
+
+interface Category {
+  kategori_id: number;
+  nama_kategori: string;
+  deskripsi: string;
 }
 
 export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
@@ -17,48 +23,186 @@ export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
     priority: 'medium' as const,
     contactInfo: ''
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [supportImage, setSupportImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
 
-  const categories = [
-    'Hardware',
-    'Software',
-    'Network',
-    'Email',
-    'Printer',
-    'Server',
-    'Database',
-    'Security',
-    'Other'
-  ];
+  // Fetch categories from API
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch('/api/v1/kategoris');
+        const data = await response.json();
+        if (data.success) {
+          setCategories(data.data);
+        }
+      } catch (error) {
+        console.error('Error fetching categories:', error);
+        // Fallback ke data hardcoded jika API gagal
+        setCategories([
+          { kategori_id: 1, nama_kategori: 'Hardware', deskripsi: 'Masalah perangkat keras' },
+          { kategori_id: 2, nama_kategori: 'Software', deskripsi: 'Masalah perangkat lunak' },
+          { kategori_id: 3, nama_kategori: 'Network', deskripsi: 'Masalah jaringan' },
+          { kategori_id: 4, nama_kategori: 'Email', deskripsi: 'Masalah email' },
+          { kategori_id: 5, nama_kategori: 'Printer', deskripsi: 'Masalah printer' },
+          { kategori_id: 6, nama_kategori: 'Server', deskripsi: 'Masalah server' },
+          { kategori_id: 7, nama_kategori: 'Database', deskripsi: 'Masalah database' },
+          { kategori_id: 8, nama_kategori: 'Security', deskripsi: 'Masalah keamanan' },
+          { kategori_id: 9, nama_kategori: 'Other', deskripsi: 'Lainnya' }
+        ]);
+      } finally {
+        setIsLoadingCategories(false);
+      }
+    };
+
+    fetchCategories();
+  }, []);
 
   const priorities = [
-    { value: 'low', label: 'Low - Tidak mengganggu pekerjaan', color: 'text-green-600' },
-    { value: 'medium', label: 'Medium - Sedikit mengganggu', color: 'text-yellow-600' },
-    { value: 'high', label: 'High - Mengganggu pekerjaan', color: 'text-orange-600' },
-    { value: 'urgent', label: 'Urgent - Sangat mengganggu/darurat', color: 'text-red-600' }
+    { value: 'Low', label: 'Low - Tidak mengganggu pekerjaan', color: 'text-green-600' },
+    { value: 'Medium', label: 'Medium - Sedikit mengganggu', color: 'text-yellow-600' },
+    { value: 'High', label: 'High - Mengganggu pekerjaan', color: 'text-orange-600' },
+    { value: 'Urgent', label: 'Urgent - Sangat mengganggu/darurat', color: 'text-red-600' }
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({
-      title: formData.title,
-      description: formData.description,
-      category: formData.category,
-      priority: formData.priority,
-      status: 'open',
-      submittedBy: user.name,
-      unit: user.unit,
-      contactInfo: formData.contactInfo
-    });
-    setSupportImage(null);
-    setImagePreview(null);
-    navigate('/dashboard');
+    
+    // Check for image error before submitting
+    if (imageError) {
+      alert('Silakan perbaiki error pada foto sebelum mengirim.');
+      return;
+    }
+    
+    setIsSubmitting(true);
+    
+    try {
+      // Cari kategori_id berdasarkan nama kategori yang dipilih
+      const selectedCategory = categories.find(cat => cat.nama_kategori === formData.category);
+      if (!selectedCategory) {
+        alert('Kategori tidak valid');
+        return;
+      }
+
+      // Buat FormData untuk mengirim file dan data
+      const formDataToSend = new FormData();
+      formDataToSend.append('user_id', user.id);
+      formDataToSend.append('kategori_id', selectedCategory.kategori_id.toString());
+      formDataToSend.append('judul', formData.title);
+      formDataToSend.append('deskripsi', formData.description);
+      formDataToSend.append('prioritas', formData.priority.toLowerCase());
+      formDataToSend.append('kontak', formData.contactInfo);
+      
+      // Tambahkan foto jika ada
+      if (supportImage) {
+        formDataToSend.append('foto', supportImage);
+      }
+
+      // Get CSRF token
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+      
+      const headers: HeadersInit = {
+        'Accept': 'application/json',
+      };
+      
+      if (csrfToken) {
+        headers['X-CSRF-TOKEN'] = csrfToken;
+      }
+      
+      const response = await fetch('/api/v1/aduans', {
+        method: 'POST',
+        headers: headers,
+        body: formDataToSend
+      });
+
+      console.log('Response status:', response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Server error response:', errorText.substring(0, 500));
+        
+        try {
+          const errorData = JSON.parse(errorText);
+          if (errorData.errors && errorData.errors.foto) {
+            // Specific error for photo
+            setImageError(errorData.errors.foto[0]);
+            throw new Error('Foto tidak valid. Silakan periksa ukuran dan format file.');
+          } else {
+            throw new Error(errorData.message || `Server error: ${response.status}`);
+          }
+        } catch (parseError) {
+          throw new Error(`Server error: ${response.status} - ${response.statusText}`);
+        }
+      }
+
+      const result = await response.json();
+      
+      if (result.success) {
+        // Reset form
+        setFormData({
+          title: '',
+          description: '',
+          category: '',
+          priority: 'medium',
+          contactInfo: ''
+        });
+        setSupportImage(null);
+        setImagePreview(null);
+        setImageError(null);
+        
+        // Panggil onSubmit callback untuk update state parent component jika ada
+        onSubmit({
+          title: formData.title,
+          description: formData.description,
+          category: formData.category,
+          priority: formData.priority,
+          status: 'open',
+          submittedBy: user.name,
+          unit: user.unit,
+          contactInfo: formData.contactInfo
+        });
+        
+        alert('Aduan berhasil dikirim!');
+        navigate('/dashboard');
+      } else {
+        alert('Gagal mengirim aduan: ' + (result.message || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Error submitting aduan:', error);
+      alert('Terjadi kesalahan saat mengirim aduan');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    setImageError(null); // Reset error
+    
     if (file) {
+      // Validate file size (30MB = 30 * 1024 * 1024 bytes)
+      const maxSize = 30 * 1024 * 1024; // 30MB
+      if (file.size > maxSize) {
+        setImageError(`Ukuran file terlalu besar. Maksimal 30MB. File Anda: ${(file.size / (1024 * 1024)).toFixed(2)}MB`);
+        setSupportImage(null);
+        setImagePreview(null);
+        e.target.value = ''; // Reset input
+        return;
+      }
+
+      // Validate file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-matroska'];
+      if (!allowedTypes.includes(file.type)) {
+        setImageError('Format file tidak didukung. Gunakan JPEG, PNG, MP4, MOV, AVI, atau MKV.');
+        setSupportImage(null);
+        setImagePreview(null);
+        e.target.value = ''; // Reset input
+        return;
+      }
+
       setSupportImage(file);
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -128,10 +272,15 @@ export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
                 onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
+                disabled={isLoadingCategories}
               >
-                <option value="">Pilih kategori</option>
+                <option value="">
+                  {isLoadingCategories ? 'Memuat kategori...' : 'Pilih kategori'}
+                </option>
                 {categories.map(category => (
-                  <option key={category} value={category}>{category}</option>
+                  <option key={category.kategori_id} value={category.nama_kategori}>
+                    {category.nama_kategori}
+                  </option>
                 ))}
               </select>
             </div>
@@ -165,7 +314,7 @@ export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
               onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
               rows={6}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Jelaskan masalah dengan detail, termasuk:\n- Kapan masalah terjadi\n- Langkah-langkah yang sudah dicoba\n- Pesan error (jika ada)\n- Dampak terhadap pekerjaan"
+              placeholder="Jelaskan masalah dengan detail, termasuk: Kapan masalah terjadi, Langkah-langkah yang sudah dicoba, Pesan error (jika ada), Dampak terhadap pekerjaan"
               required
             />
           </div>
@@ -173,17 +322,78 @@ export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
           {/* Upload Bukti Pendukung */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Bukti Pendukung (opsional, gambar)
+              Bukti Pendukung - Foto/Video (opsional)
             </label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              className="mb-2"
-            />
-            {imagePreview && (
-              <div className="mt-2">
-                <img src={imagePreview} alt="Preview" className="max-h-48 rounded-lg border" />
+            
+            {!imagePreview ? (
+              <div className="relative">
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  onChange={handleImageChange}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  id="image-upload"
+                />
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 hover:bg-blue-50 transition-colors duration-200">
+                  <div className="flex flex-col items-center space-y-3">
+                    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                      <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-600">
+                        <span className="font-medium text-blue-600 hover:text-blue-500">Klik untuk upload</span> atau drag & drop
+                      </p>
+                      <p className="text-xs text-gray-400 mt-1">PNG, JPG, MP4, MOV, AVI, MKV hingga 30MB</p>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Error Message */}
+                {imageError && (
+                  <div className="mt-2 flex items-center gap-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
+                    <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                    <span>{imageError}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="relative inline-block">
+                {supportImage?.type.startsWith('video/') ? (
+                  <video 
+                    src={imagePreview} 
+                    controls
+                    className="max-h-48 rounded-lg border shadow-md" 
+                  />
+                ) : (
+                  <img 
+                    src={imagePreview} 
+                    alt="Preview" 
+                    className="max-h-48 rounded-lg border shadow-md" 
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSupportImage(null);
+                    setImagePreview(null);
+                  }}
+                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600 transition-colors duration-200"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+                <div className="mt-2 text-sm text-gray-600 bg-green-50 border border-green-200 rounded-lg p-2">
+                  <div className="flex items-center gap-2">
+                    <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span className="text-green-800 font-medium">
+                      {supportImage?.type.startsWith('video/') ? 'Video berhasil dipilih' : 'Foto berhasil dipilih'}
+                    </span>
+                  </div>
+                  <p className="text-green-700 text-xs mt-1">Klik tanda X untuk menghapus</p>
+                </div>
               </div>
             )}
           </div>
@@ -224,15 +434,17 @@ export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
               type="button"
               onClick={() => navigate('/dashboard')}
               className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              disabled={isSubmitting}
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2"
+              disabled={isSubmitting || isLoadingCategories}
+              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
             >
               <Send className="h-5 w-5" />
-              <span>Submit Ticket</span>
+              <span>{isSubmitting ? 'Mengirim...' : 'Submit Ticket'}</span>
             </button>
           </div>
         </form>

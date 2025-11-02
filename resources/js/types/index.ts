@@ -1,9 +1,16 @@
 export interface User {
   id: string;
   name: string;
+  email?: string;
   nrp: string;
   unit: string;
-  role: 'user' | 'admin' | 'technician';
+  display_unit?: string;
+  role: 'user' | 'admin' | 'technician' | 'pelapor';
+  no_telp?: string;
+  specialist_team_id?: number;
+  specialist_team_name?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Ticket {

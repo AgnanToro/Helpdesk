@@ -5,24 +5,11 @@ import { BarChart3, Users, Clock, CheckCircle, AlertTriangle, TrendingUp, PieCha
 interface AdminPanelProps {
   tickets: Ticket[];
   onUpdateTicket: (ticketId: string, updates: Partial<Ticket>) => void;
-  users: User[];
-  onAddUser: (user: Omit<User, 'id'>) => void;
-  onDeleteUser: (id: string) => void;
-  onEditUser: (id: string, updates: Partial<User>) => void;
+  currentUser: User;
+  onLogout: () => void;
 }
 
-export const AdminPanel: React.FC<AdminPanelProps> = ({ tickets, onUpdateTicket, users, onAddUser, onDeleteUser, onEditUser }) => {
-  // State untuk form tambah user
-  const [newUser, setNewUser] = useState<Omit<User, 'id'>>({
-    name: '', nrp: '', unit: '', role: 'user'
-  });
-
-  const handleAddUser = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newUser.name || !newUser.nrp || !newUser.unit) return;
-    onAddUser(newUser);
-    setNewUser({ name: '', nrp: '', unit: '', role: 'user' });
-  };
+export const AdminPanel: React.FC<AdminPanelProps> = ({ tickets, onUpdateTicket, currentUser, onLogout }) => {
   const [selectedPeriod, setSelectedPeriod] = useState('this_month');
 
   // Calculate statistics
@@ -48,10 +35,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ tickets, onUpdateTicket,
     return acc;
   }, {} as Record<string, number>);
 
-  // Recent activity
-  const recentTickets = tickets
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-    .slice(0, 10);
+
 
   const statCards = [
     { title: 'Total Tickets', value: stats.total, icon: BarChart3, color: 'bg-blue-500', change: '+12%' },
@@ -62,15 +46,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ tickets, onUpdateTicket,
     { title: 'Resolution Rate', value: `${Math.round((stats.resolved / stats.total) * 100)}%`, icon: TrendingUp, color: 'bg-purple-500', change: '+2%' }
   ];
 
-  const assignTicket = (ticketId: string, assignedTo: string) => {
-    onUpdateTicket(ticketId, { assignedTo, status: 'in_progress' });
-  };
+
+
+
 
   return (
     <div className="space-y-8">
-      {/* Header */}
+      {/* Header with Tabs */}
       <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-xl p-8">
-        <div className="flex justify-between items-start">
+        <div className="flex justify-between items-start mb-6">
           <div>
             <h1 className="text-3xl font-bold mb-2">Admin Panel</h1>
             <p className="text-blue-100 text-lg">
@@ -88,6 +72,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ tickets, onUpdateTicket,
             <option value="this_year">Tahun Ini</option>
           </select>
         </div>
+
+
       </div>
 
       {/* Statistics Grid */}
@@ -172,57 +158,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ tickets, onUpdateTicket,
         </div>
       </div>
 
-      {/* Recent Activity */}
-      <div className="bg-white rounded-xl shadow-lg p-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-6">Recent Activity</h2>
-        <div className="space-y-4">
-          {recentTickets.map(ticket => (
-            <div key={ticket.id} className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-colors">
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex-1">
-                  <h3 className="font-medium text-gray-900">{ticket.title}</h3>
-                  <p className="text-sm text-gray-600 mt-1">
-                    {ticket.submittedBy} ({ticket.unit}) • {ticket.category}
-                  </p>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <select
-                    value={ticket.status}
-                    onChange={(e) => onUpdateTicket(ticket.id, { status: e.target.value as any })}
-                    className="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="open">Open</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="closed">Closed</option>
-                  </select>
-                  <select
-                    value={ticket.assignedTo || ''}
-                    onChange={(e) => assignTicket(ticket.id, e.target.value)}
-                    className="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Unassigned</option>
-                    <option value="IT Support Team">IT Support Team</option>
-                    <option value="Network Team">Network Team</option>
-                    <option value="Hardware Team">Hardware Team</option>
-                    <option value="Software Team">Software Team</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex items-center space-x-4 text-xs text-gray-500">
-                <span className={`px-2 py-1 rounded-full ${
-                  ticket.priority === 'urgent' ? 'bg-red-100 text-red-800' :
-                  ticket.priority === 'high' ? 'bg-orange-100 text-orange-800' :
-                  ticket.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                  'bg-green-100 text-green-800'
-                }`}>
-                  {ticket.priority.toUpperCase()}
-                </span>
-                <span>Updated: {new Date(ticket.updatedAt).toLocaleDateString('id-ID')}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+      {/* Dispatcher Link */}
+      <div className="bg-white rounded-xl shadow-lg p-6 text-center">
+        <h2 className="text-xl font-semibold text-gray-900 mb-4">Kelola Tiket</h2>
+        <p className="text-gray-600 mb-4">
+          Verifikasi, tugaskan, dan pantau semua tiket helpdesk melalui halaman Dispatcher
+        </p>
+        <a 
+          href="/admin/dispatcher" 
+          className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          Buka Dispatcher
+        </a>
       </div>
   </div>
   );

@@ -15,14 +15,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
   const stats = {
     total: user.role === 'admin' ? allTickets.length : userTickets.length,
     open: user.role === 'admin' 
-      ? allTickets.filter(t => t.status === 'open').length
-      : userTickets.filter(t => t.status === 'open').length,
+      ? allTickets.filter(t => ['new', 'pending', 'validated'].includes(t.status.toLowerCase())).length
+      : userTickets.filter(t => ['new', 'pending', 'validated'].includes(t.status.toLowerCase())).length,
     inProgress: user.role === 'admin'
-      ? allTickets.filter(t => t.status === 'in_progress').length
-      : userTickets.filter(t => t.status === 'in_progress').length,
+      ? allTickets.filter(t => ['assigned', 'in_progress'].includes(t.status.toLowerCase())).length
+      : userTickets.filter(t => ['assigned', 'in_progress'].includes(t.status.toLowerCase())).length,
     resolved: user.role === 'admin'
-      ? allTickets.filter(t => t.status === 'resolved').length
-      : userTickets.filter(t => t.status === 'resolved').length
+      ? allTickets.filter(t => ['completed', 'closed'].includes(t.status.toLowerCase())).length
+      : userTickets.filter(t => ['completed', 'closed'].includes(t.status.toLowerCase())).length
   };
 
   const recentTickets = (user.role === 'admin' ? allTickets : userTickets)
@@ -72,13 +72,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
               Kelola dan pantau layanan TIK dengan mudah melalui sistem helpdesk terintegrasi
             </p>
           </div>
-          <Link
-            to="/tickets/submit"
-            className="bg-yellow-400 text-blue-900 px-6 py-3 rounded-lg font-semibold hover:bg-yellow-300 transition-colors flex items-center space-x-2 shadow-lg"
-          >
-            <Plus className="h-5 w-5" />
-            <span>Submit Ticket Baru</span>
-          </Link>
+          {user.role !== 'admin' && (
+            <Link
+              to="/tickets/submit"
+              className="bg-yellow-400 text-blue-900 px-6 py-3 rounded-lg font-semibold hover:bg-yellow-300 transition-colors flex items-center space-x-2 shadow-lg"
+            >
+              <Plus className="h-5 w-5" />
+              <span>Submit Ticket Baru</span>
+            </Link>
+          )}
         </div>
       </div>
 

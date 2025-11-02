@@ -45,22 +45,22 @@ class HelpdeskSeeder extends Seeder
 
         // Create Users
         $users = [
-            [
+          /*  [
                 'nip_nrp' => '87654321',
                 'nama_lengkap' => 'AKBP Siti Rahayu',
                 'email' => 'admin@polda.go.id',
                 'password' => Hash::make('password'),
-                'no_telp' => '0811-2345-6789',
+                'no_telp' => '081123456789',
                 'role' => 'admin',
                 'unit_id' => 1, // TIK
-            ],
+            ],*/
             [
                 'nip_nrp' => '11223344',
                 'nama_lengkap' => 'Bripka Dwi',
                 'email' => 'operator@polda.go.id',
                 'password' => Hash::make('password'),
-                'no_telp' => '0812-3456-7890',
-                'role' => 'operator',
+                'no_telp' => '081234567890',
+                'role' => 'technician',
                 'unit_id' => 4, // IT Support
             ],
             [
@@ -68,7 +68,7 @@ class HelpdeskSeeder extends Seeder
                 'nama_lengkap' => 'AKP Budi Santoso',
                 'email' => 'user@polda.go.id',
                 'password' => Hash::make('password'),
-                'no_telp' => '0813-4567-8901',
+                'no_telp' => '081345678901',
                 'role' => 'pelapor',
                 'unit_id' => 2, // Reskrim
             ],
@@ -77,7 +77,7 @@ class HelpdeskSeeder extends Seeder
                 'nama_lengkap' => 'Brigadir Sari Dewi',
                 'email' => 'sari@polda.go.id',
                 'password' => Hash::make('password'),
-                'no_telp' => '0814-5678-9012',
+                'no_telp' => '081456789012',
                 'role' => 'pelapor',
                 'unit_id' => 3, // Administrasi
             ],
@@ -89,14 +89,14 @@ class HelpdeskSeeder extends Seeder
 
         // Create Sample Aduans
         $aduans = [
-            [
+          [
                 'user_id' => 3, // AKP Budi Santoso
                 'kategori_id' => 3, // Network
                 'judul' => 'Koneksi Internet Lambat di Ruang Reskrim',
                 'deskripsi' => 'Koneksi internet sangat lambat sejak kemarin, mengganggu proses input data kasus',
                 'tanggal_lapor' => Carbon::now()->subDays(2),
-                'status' => 'Diproses',
-                'prioritas' => 'Tinggi',
+                'status' => 'In_Progress',
+                'prioritas' => 'High',
                 'last_update' => Carbon::now()->subDays(1),
             ],
             [
@@ -105,8 +105,8 @@ class HelpdeskSeeder extends Seeder
                 'judul' => 'Printer Canon di Ruang Admin Rusak',
                 'deskripsi' => 'Printer tidak bisa mencetak dokumen, indikator error menyala merah',
                 'tanggal_lapor' => Carbon::now()->subDays(1),
-                'status' => 'Baru',
-                'prioritas' => 'Sedang',
+                'status' => 'New',
+                'prioritas' => 'Medium',
                 'last_update' => Carbon::now()->subDays(1),
             ],
             [
@@ -115,8 +115,8 @@ class HelpdeskSeeder extends Seeder
                 'judul' => 'Aplikasi SIAK Error saat Login',
                 'deskripsi' => 'Tidak bisa login ke aplikasi SIAK, muncul pesan error "Database connection failed"',
                 'tanggal_lapor' => Carbon::now()->subHours(6),
-                'status' => 'Baru',
-                'prioritas' => 'Tinggi',
+                'status' => 'New',
+                'prioritas' => 'High',
                 'last_update' => Carbon::now()->subHours(6),
             ],
         ];

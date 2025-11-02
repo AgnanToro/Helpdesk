@@ -6,7 +6,10 @@ import { Dashboard } from './dashboard/Dashboard';
 import { TicketForm } from './tickets/TicketForm';
 import { TicketList } from './tickets/TicketList';
 import { AdminPanel } from './admin/AdminPanel';
+import { AdminDispatcher } from './admin/AdminDispatcher';
+import { TechnicianDashboard } from './technician/TechnicianDashboard';
 import { AddUserSection } from './admin/AddUserSection';
+import { UserList } from './admin/kelola-user/UserList';
 import { User, Ticket } from '../types';
 
 interface AppRouterProps {
@@ -63,11 +66,13 @@ export const AppRouter: React.FC<AppRouterProps> = ({
       <Route 
         path="/tickets/submit" 
         element={
-          currentUser ? (
+          currentUser && currentUser.role !== 'admin' ? (
             <TicketForm 
               user={currentUser}
               onSubmit={addTicket}
             />
+          ) : currentUser?.role === 'admin' ? (
+            <Navigate to="/admin/dispatcher" replace />
           ) : (
             <Navigate to="/login" replace />
           )
@@ -82,9 +87,34 @@ export const AppRouter: React.FC<AppRouterProps> = ({
               tickets={currentUser.role === 'admin' ? tickets : tickets.filter(t => t.submittedBy === currentUser.name)}
               currentUser={currentUser}
               onUpdateTicket={updateTicket}
+              onLogout={onLogout}
             />
           ) : (
             <Navigate to="/login" replace />
+          )
+        } 
+      />
+
+      {/* Admin Dispatcher Route */}
+      <Route 
+        path="/dispatcher" 
+        element={
+          currentUser?.role === 'admin' ? (
+            <AdminDispatcher user={currentUser} onLogout={onLogout} />
+          ) : (
+            <Navigate to="/dashboard" replace />
+          )
+        } 
+      />
+
+      {/* Technician Dashboard Route */}
+      <Route 
+        path="/technician" 
+        element={
+          currentUser?.role === 'technician' ? (
+            <TechnicianDashboard user={currentUser} onLogout={onLogout} />
+          ) : (
+            <Navigate to="/dashboard" replace />
           )
         } 
       />
@@ -96,10 +126,8 @@ export const AppRouter: React.FC<AppRouterProps> = ({
             <AdminPanel 
               tickets={tickets}
               onUpdateTicket={updateTicket}
-              users={users}
-              onAddUser={addUser}
-              onDeleteUser={deleteUser}
-              onEditUser={editUser}
+              currentUser={currentUser}
+              onLogout={onLogout}
             />
           ) : (
             <Navigate to="/dashboard" replace />
@@ -111,45 +139,10 @@ export const AppRouter: React.FC<AppRouterProps> = ({
         path="/admin/users" 
         element={
           currentUser?.role === 'admin' ? (
-            <div className="max-w-3xl mx-auto mt-8">
-              <div className="bg-white rounded-xl shadow-lg p-6 mb-8 flex items-center justify-between">
-                <h2 className="text-xl font-bold">Kelola Pengguna</h2>
-                <a
-                  href="/admin/users/add"
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold"
-                >
-                  <span>Tambah Pengguna</span>
-                </a>
-              </div>
-              <div className="bg-white rounded-xl shadow-lg p-0 overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead>
-                    <tr className="bg-blue-50">
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">Nama</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">NRP</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">Unit</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">Role</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {users.map(user => (
-                      <tr key={user.id} className="even:bg-gray-50 hover:bg-blue-50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-gray-900">{user.name}</td>
-                        <td className="px-4 py-3">{user.nrp}</td>
-                        <td className="px-4 py-3">{user.unit}</td>
-                        <td className="px-4 py-3 capitalize">
-                          <span className="px-3 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800 border border-gray-200">{user.role}</span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <button onClick={() => deleteUser(user.id)} className="px-3 py-1 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 font-medium">Hapus</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <UserList 
+              currentUser={currentUser}
+              onLogout={onLogout}
+            />
           ) : (
             <Navigate to="/dashboard" replace />
           )

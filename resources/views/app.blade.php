@@ -12,7 +12,7 @@
     {{-- Entry point React --}}
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])
 </head>
-<body class="antialiased m-0 p-0 bg-white w-full h-full overflow-hidden fixed inset-0">
-    <div id="app" class="w-full h-full overflow-hidden"></div>
+<body class="antialiased m-0 p-0 bg-white w-full min-h-screen">
+    <div id="app" class="w-full min-h-screen"></div>
 </body>
 </html>

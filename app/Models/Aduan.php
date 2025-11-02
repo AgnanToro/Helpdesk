@@ -16,11 +16,22 @@ class Aduan extends Model
     protected $fillable = [
         'user_id',
         'kategori_id',
+        'technician_id',
+        'validated_by',
+        'assigned_by',
         'judul',
         'deskripsi',
+        'foto',
+        'kontak',
+        'admin_notes',
+        'dispatch_notes',
+        'priority_reason',
         'tanggal_lapor',
         'status',
         'prioritas',
+        'is_validated',
+        'validated_at',
+        'assigned_at',
         'last_update',
     ];
 
@@ -47,6 +58,21 @@ class Aduan extends Model
     public function tindakLanjuts()
     {
         return $this->hasMany(TindakLanjut::class, 'aduan_id', 'aduan_id');
+    }
+
+    public function technician()
+    {
+        return $this->belongsTo(User::class, 'technician_id', 'user_id');
+    }
+
+    public function validator()
+    {
+        return $this->belongsTo(User::class, 'validated_by', 'user_id');
+    }
+
+    public function assignedBy()
+    {
+        return $this->belongsTo(User::class, 'assigned_by', 'user_id');
     }
 
     public function scopeByStatus($query, $status)

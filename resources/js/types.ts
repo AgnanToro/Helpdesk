@@ -3,7 +3,8 @@ export interface User {
   name: string;
   nrp: string;
   unit: string;
-  role: 'user' | 'admin' | 'technician';
+  email: string;
+  role: 'user' | 'admin' | 'technician' | 'pelapor';
 }
 
 export interface Ticket {
