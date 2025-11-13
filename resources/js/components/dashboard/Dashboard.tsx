@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { User, Ticket } from '../../types';
-import { FileText, Clock, CheckCircle, AlertTriangle, Plus, TrendingUp } from 'lucide-react';
+import { FileText, Clock, CheckCircle, AlertTriangle, Plus, TrendingUp, Bell, AlertCircle, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface DashboardProps {
   user: User;
@@ -9,25 +9,49 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
-  const userTickets = tickets.filter(t => t.submittedBy === user.name);
+  // Pagination states
+  const [urgentPage, setUrgentPage] = useState(1);
+  const [assignedPage, setAssignedPage] = useState(1);
+  const itemsPerPage = 5;
+
+  // For admin: show all tickets
+  // For technician: tickets already filtered by backend to show only assigned ones
+  // For regular user: tickets already filtered by backend to show only their submissions
+  const userTickets = tickets;
   const allTickets = tickets;
 
   const stats = {
-    total: user.role === 'admin' ? allTickets.length : userTickets.length,
-    open: user.role === 'admin' 
-      ? allTickets.filter(t => ['new', 'pending', 'validated'].includes(t.status.toLowerCase())).length
-      : userTickets.filter(t => ['new', 'pending', 'validated'].includes(t.status.toLowerCase())).length,
-    inProgress: user.role === 'admin'
-      ? allTickets.filter(t => ['assigned', 'in_progress'].includes(t.status.toLowerCase())).length
-      : userTickets.filter(t => ['assigned', 'in_progress'].includes(t.status.toLowerCase())).length,
-    resolved: user.role === 'admin'
-      ? allTickets.filter(t => ['completed', 'closed'].includes(t.status.toLowerCase())).length
-      : userTickets.filter(t => ['completed', 'closed'].includes(t.status.toLowerCase())).length
+    total: userTickets.length,
+    open: userTickets.filter(t => ['new', 'pending', 'validated'].includes(t.status.toLowerCase())).length,
+    inProgress: userTickets.filter(t => ['assigned', 'in_progress'].includes(t.status.toLowerCase())).length,
+    resolved: userTickets.filter(t => ['completed', 'closed'].includes(t.status.toLowerCase())).length
   };
 
-  const recentTickets = (user.role === 'admin' ? allTickets : userTickets)
-    .slice(0, 5)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  // Get urgent tickets for technician
+  const urgentTickets = user.role === 'technician' 
+    ? userTickets.filter(t => t.priority.toLowerCase() === 'urgent' && !['completed', 'closed'].includes(t.status.toLowerCase()))
+    : [];
+
+  // Pagination for urgent tickets
+  const totalUrgentPages = Math.ceil(urgentTickets.length / itemsPerPage);
+  const paginatedUrgentTickets = urgentTickets.slice(
+    (urgentPage - 1) * itemsPerPage,
+    urgentPage * itemsPerPage
+  );
+
+  // For technician, show ALL assigned tickets (not just 5)
+  // For others, show recent 5 tickets
+  const recentTickets = user.role === 'technician'
+    ? [...userTickets].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    : [...(user.role === 'admin' ? allTickets : userTickets)]
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  // Pagination for assigned tickets
+  const totalAssignedPages = Math.ceil(recentTickets.length / itemsPerPage);
+  const paginatedAssignedTickets = recentTickets.slice(
+    (assignedPage - 1) * itemsPerPage,
+    assignedPage * itemsPerPage
+  );
 
   const statCards = [
     { title: 'Total Tickets', value: stats.total, icon: FileText, color: 'bg-blue-500' },
@@ -66,13 +90,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
               Selamat Datang, {user.name}
             </h1>
             <p className="text-blue-100 text-lg">
-              {user.role === 'admin' ? 'Administrator Sistem' : 'Pengguna Sistem'} | {user.unit}
+              {user.role === 'admin' 
+                ? 'Administrator Sistem' 
+                : user.role === 'technician'
+                ? 'Pengguna Sistem | IT Support Team'
+                : 'Pengguna Sistem'} {user.role !== 'technician' && `| ${user.unit}`}
             </p>
             <p className="text-blue-200 mt-2">
               Kelola dan pantau layanan TIK dengan mudah melalui sistem helpdesk terintegrasi
             </p>
           </div>
-          {user.role !== 'admin' && (
+          {user.role !== 'admin' && user.role !== 'technician' && (
             <Link
               to="/tickets/submit"
               className="bg-yellow-400 text-blue-900 px-6 py-3 rounded-lg font-semibold hover:bg-yellow-300 transition-colors flex items-center space-x-2 shadow-lg"
@@ -104,66 +132,181 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
         })}
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-            <TrendingUp className="h-5 w-5 mr-2 text-blue-600" />
-            Quick Actions
-          </h2>
-          <div className="space-y-3">
-            <Link
-              to="/tickets/submit"
-              className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
-            >
-              <h3 className="font-medium text-gray-900">Submit New Ticket</h3>
-              <p className="text-sm text-gray-600">Laporkan masalah atau request layanan TIK</p>
-            </Link>
-            <Link
-              to="/tickets"
-              className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
-            >
-              <h3 className="font-medium text-gray-900">View My Tickets</h3>
-              <p className="text-sm text-gray-600">Lihat status dan history ticket Anda</p>
-            </Link>
-            {user.role === 'admin' && (
-              <Link
-                to="/admin"
-                className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
-              >
-                <h3 className="font-medium text-gray-900">Admin Panel</h3>
-                <p className="text-sm text-gray-600">Kelola semua ticket dan analitik sistem</p>
-              </Link>
-            )}
+      {/* Urgent Alert Banner for Technicians */}
+      {user.role === 'technician' && urgentTickets.length > 0 && (
+        <div className="bg-white border-l-4 border-red-500 rounded-lg shadow-lg p-5">
+          <div className="flex items-center gap-3">
+            <div className="flex-shrink-0">
+              <div className="bg-red-100 rounded-full p-3">
+                <AlertCircle className="h-6 w-6 text-red-600" />
+              </div>
+            </div>
+            <div className="flex-1">
+              <h3 className="text-lg font-semibold text-gray-900">
+                Urgent Ticket Alert
+              </h3>
+              <p className="text-sm text-gray-600 mt-1">
+                Anda memiliki <span className="font-bold text-red-600">{urgentTickets.length} tiket urgent</span> yang memerlukan penanganan segera
+              </p>
+            </div>
+            <div className="flex-shrink-0">
+              <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold bg-red-100 text-red-800">
+                {urgentTickets.length} Urgent
+              </span>
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Recent Tickets */}
-        <div className="bg-white rounded-xl shadow-lg p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">
-            {user.role === 'admin' ? 'Recent All Tickets' : 'My Recent Tickets'}
-          </h2>
-          <div className="space-y-4">
-            {recentTickets.length > 0 ? (
-              recentTickets.map(ticket => (
-                <div key={ticket.id} className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-colors">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-medium text-gray-900 truncate">{ticket.title}</h3>
-                    <div className="flex space-x-2 ml-4">
-                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${getPriorityColor(ticket.priority)}`}>
-                        {ticket.priority.toUpperCase()}
-                      </span>
-                      <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(ticket.status)}`}>
-                        {ticket.status.replace('_', ' ').toUpperCase()}
-                      </span>
-                    </div>
+      {/* Quick Actions */}
+    <div className="grid md:grid-cols-2 gap-6">
+  <div className="bg-white rounded-xl shadow-lg p-6 flex flex-col min-h-[560px]">
+          {user.role === 'technician' ? (
+            // Urgent Alerts for Technician
+            <>
+              <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                Urgent Tickets
+                {urgentTickets.length > 0 && (
+                  <span className="ml-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
+                    {urgentTickets.length}
+                  </span>
+                )}
+              </h2>
+              <div className="space-y-3 flex-1">
+                {urgentTickets.length > 0 ? (
+                  <>
+                    {paginatedUrgentTickets.map(ticket => (
+                      <div 
+                        key={ticket.id}
+                        className="w-full text-left p-4 rounded-lg border-2 border-red-300 bg-red-50 hover:bg-red-100 transition-colors flex flex-col h-[140px]"
+                      >
+                        <div className="flex items-start justify-between mb-2">
+                          <h3 className="font-bold text-red-900 flex items-center gap-2">
+                            <AlertCircle className="h-4 w-4 text-red-600" />
+                            {ticket.title}
+                          </h3>
+                          <span className="px-2 py-1 text-xs font-bold rounded-full bg-red-600 text-white">
+                            URGENT
+                          </span>
+                        </div>
+                        <p className="text-sm text-red-800 mb-2 flex-1 overflow-hidden">{ticket.description.substring(0, 80)}...</p>
+                        <div className="flex items-center justify-between mt-auto">
+                          <p className="text-xs text-red-700 truncate">
+                            📍 {ticket.unit} • 📅 {new Date(ticket.createdAt).toLocaleDateString('id-ID')}
+                          </p>
+                          <span className="text-xs font-medium text-red-900 bg-red-200 px-2 py-1 rounded">
+                            {ticket.status.replace('_', ' ').toUpperCase()}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <div className="text-center text-gray-500 py-8 border-2 border-dashed border-gray-300 rounded-lg">
+                    <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-400" />
+                    <p className="font-medium text-gray-700">Tidak ada tiket urgent!</p>
+                    <p className="text-sm text-gray-500 mt-1">Semua tiket prioritas tinggi sudah ditangani.</p>
                   </div>
-                  <p className="text-sm text-gray-600 mb-2">{ticket.description.substring(0, 80)}...</p>
-                  <div className="text-xs text-gray-500">
-                    {ticket.unit} • {new Date(ticket.createdAt).toLocaleDateString('id-ID')}
+                )}
+              </div>
+
+              {/* Pagination for Urgent Tickets (fixed at bottom of card) */}
+              {totalUrgentPages > 1 && (
+                <div className="flex items-center justify-between pt-4 border-t border-gray-200 mt-auto">
+                  <p className="text-sm text-gray-600">
+                    Page {urgentPage} of {totalUrgentPages}
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setUrgentPage(prev => Math.max(1, prev - 1))}
+                      disabled={urgentPage === 1}
+                      className="px-3 py-1 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Prev
+                    </button>
+                    <button
+                      onClick={() => setUrgentPage(prev => Math.min(totalUrgentPages, prev + 1))}
+                      disabled={urgentPage === totalUrgentPages}
+                      className="px-3 py-1 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
-              ))
+              )}
+            </>
+          ) : (
+            // Quick Actions for Regular User/Admin
+            <>
+              <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                <TrendingUp className="h-5 w-5 mr-2 text-blue-600" />
+                Quick Actions
+              </h2>
+              <div className="space-y-3">
+                {user.role !== 'admin' && (
+                  <Link
+                    to="/tickets/submit"
+                    className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
+                  >
+                    <h3 className="font-medium text-gray-900">Submit New Ticket</h3>
+                    <p className="text-sm text-gray-600">Laporkan masalah atau request layanan TIK</p>
+                  </Link>
+                )}
+                <Link
+                  to="/tickets"
+                  className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
+                >
+                  <h3 className="font-medium text-gray-900">View My Tickets</h3>
+                  <p className="text-sm text-gray-600">Lihat status dan history ticket Anda</p>
+                </Link>
+                {user.role === 'admin' && (
+                  <Link
+                    to="/admin"
+                    className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
+                  >
+                    <h3 className="font-medium text-gray-900">Admin Panel</h3>
+                    <p className="text-sm text-gray-600">Kelola semua ticket dan analitik sistem</p>
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+
+    {/* Recent Tickets */}
+  <div className="bg-white rounded-xl shadow-lg p-6 flex flex-col min-h-[560px]">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+            {user.role === 'admin' 
+              ? 'Recent All Tickets' 
+              : user.role === 'technician'
+              ? 'My Assigned Tickets'
+              : 'My Recent Tickets'}
+          </h2>
+          <div className="space-y-3 flex-1">
+            {recentTickets.length > 0 ? (
+              <>
+                {paginatedAssignedTickets.map(ticket => (
+                  <div key={ticket.id} className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-colors flex flex-col h-[140px]">
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="font-medium text-gray-900 truncate">{ticket.title}</h3>
+                      <div className="flex space-x-2 ml-4">
+                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getPriorityColor(ticket.priority)}`}>
+                          {ticket.priority.toUpperCase()}
+                        </span>
+                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(ticket.status)}`}>
+                          {ticket.status.replace('_', ' ').toUpperCase()}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-sm text-gray-600 mb-2 flex-1 overflow-hidden">{ticket.description.substring(0, 80)}...</p>
+                    <div className="text-xs text-gray-500 mt-auto truncate">
+                      {ticket.unit} • {new Date(ticket.createdAt).toLocaleDateString('id-ID')}
+                    </div>
+                  </div>
+                ))}
+              </>
             ) : (
               <div className="text-center text-gray-500 py-8">
                 <FileText className="h-12 w-12 mx-auto mb-4 text-gray-300" />
@@ -171,6 +314,33 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
               </div>
             )}
           </div>
+
+          {/* Pagination for Assigned Tickets (fixed at bottom of card) */}
+          {totalAssignedPages > 1 && (
+            <div className="flex items-center justify-between pt-4 border-t border-gray-200 mt-auto">
+              <p className="text-sm text-gray-600">
+                Page {assignedPage} of {totalAssignedPages}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setAssignedPage(prev => Math.max(1, prev - 1))}
+                  disabled={assignedPage === 1}
+                  className="px-3 py-1 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Prev
+                </button>
+                <button
+                  onClick={() => setAssignedPage(prev => Math.min(totalAssignedPages, prev + 1))}
+                  disabled={assignedPage === totalAssignedPages}
+                  className="px-3 py-1 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

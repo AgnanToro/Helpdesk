@@ -215,7 +215,7 @@ export const EditUser: React.FC<EditUserProps> = ({ user, onBack, currentUser, o
         nip_nrp: formData.nrp,
         unit_id: selectedUnit?.unit_id || 1,
         role: formData.role,
-        max_concurrent_tickets: formData.role === 'technician' ? 5 : null,
+        max_concurrent_tickets: formData.role === 'technician' ? 10 : null,
         no_telp: formData.phone
       };
 

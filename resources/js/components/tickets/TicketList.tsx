@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { User, Ticket } from '../../types';
-import { Search, Filter, Clock, User as UserIcon, Phone, ChevronDown, ChevronUp, Activity, Eye, CheckCircle } from 'lucide-react';
+import { Search, Filter, Clock, Calendar, User as UserIcon, Phone, ChevronDown, ChevronUp, Activity, Eye, CheckCircle } from 'lucide-react';
 import { ProgressTimeline } from '../shared/ProgressTimeline';
 import { TicketDetail } from '../shared/TicketDetail';
 
@@ -12,6 +12,8 @@ interface TicketListProps {
 }
 
 export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, onUpdateTicket, onLogout }) => {
+  // Category type for API
+  interface Category { kategori_id: number; nama_kategori: string; deskripsi?: string }
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -19,8 +21,61 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
   const [expandedTickets, setExpandedTickets] = useState<Set<string>>(new Set());
   const [selectedTicketDetail, setSelectedTicketDetail] = useState<number | null>(null);
   const [updatingTickets, setUpdatingTickets] = useState<Set<string>>(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(5);
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState<boolean>(false);
 
-  const handleTicketStatusUpdate = async (ticketId: string, newStatus: string) => {
+  // Fetch categories from database (same endpoint as TicketForm)
+  React.useEffect(() => {
+    let mounted = true;
+    const fetchCategories = async () => {
+      try {
+        setIsLoadingCategories(true);
+        const res = await fetch('/api/v1/kategoris');
+        const data = await res.json();
+        if (mounted) {
+          if (data?.success && Array.isArray(data.data)) {
+            setCategories(data.data);
+          } else {
+            // fallback list
+            setCategories([
+              { kategori_id: 1, nama_kategori: 'Hardware', deskripsi: '' },
+              { kategori_id: 2, nama_kategori: 'Software', deskripsi: '' },
+              { kategori_id: 3, nama_kategori: 'Network', deskripsi: '' },
+              { kategori_id: 4, nama_kategori: 'Email', deskripsi: '' },
+              { kategori_id: 9, nama_kategori: 'Other', deskripsi: '' },
+            ]);
+          }
+        }
+      } catch (e) {
+        if (mounted) {
+          setCategories([
+            { kategori_id: 1, nama_kategori: 'Hardware', deskripsi: '' },
+            { kategori_id: 2, nama_kategori: 'Software', deskripsi: '' },
+            { kategori_id: 3, nama_kategori: 'Network', deskripsi: '' },
+            { kategori_id: 4, nama_kategori: 'Email', deskripsi: '' },
+            { kategori_id: 9, nama_kategori: 'Other', deskripsi: '' },
+          ]);
+        }
+      } finally {
+        if (mounted) setIsLoadingCategories(false);
+      }
+    };
+    fetchCategories();
+    return () => { mounted = false; };
+  }, []);
+  const [activeBound, setActiveBound] = useState<'start' | 'end'>('start');
+  const [startDate, setStartDate] = useState<string>(''); // YYYY-MM-DD for range mode
+  const [endDate, setEndDate] = useState<string>('');   // YYYY-MM-DD for range mode
+
+  // Reset page when filters change
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, priorityFilter, categoryFilter, startDate, endDate]);
+
+  const handleTicketStatusUpdate = async (ticketId: string, newStatus: Ticket['status']) => {
     setUpdatingTickets(prev => new Set(prev).add(ticketId));
     try {
       await onUpdateTicket(ticketId, { status: newStatus });
@@ -50,9 +105,38 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
                          ticket.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || ticket.status === statusFilter;
     const matchesPriority = priorityFilter === 'all' || ticket.priority === priorityFilter;
+  const matchesCategory = categoryFilter === 'all' || (ticket.category && ticket.category.toLowerCase() === categoryFilter.toLowerCase());
+    let matchesDate = true;
+    const created = new Date(ticket.createdAt).getTime();
+    if (startDate || endDate) {
+      let afterStart = true;
+      let beforeEnd = true;
+      if (startDate) {
+        const [sy, sm, sd] = startDate.split('-').map(Number);
+        const startTs = new Date(sy, sm - 1, sd, 0, 0, 0, 0).getTime();
+        afterStart = created >= startTs;
+      }
+      if (endDate) {
+        const [ey, em, ed] = endDate.split('-').map(Number);
+        const endTs = new Date(ey, em - 1, ed, 23, 59, 59, 999).getTime();
+        beforeEnd = created <= endTs;
+      }
+      matchesDate = afterStart && beforeEnd;
+    }
     
-    return matchesSearch && matchesStatus && matchesPriority;
+    return matchesSearch && matchesStatus && matchesPriority && matchesCategory && matchesDate;
   });
+
+  // Pagination
+  const indexOfLastTicket = currentPage * itemsPerPage;
+  const indexOfFirstTicket = indexOfLastTicket - itemsPerPage;
+  const currentTickets = filteredTickets.slice(indexOfFirstTicket, indexOfLastTicket);
+  const totalPages = Math.ceil(filteredTickets.length / itemsPerPage);
+
+  const handlePageChange = (pageNumber: number) => {
+    setCurrentPage(pageNumber);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -113,7 +197,7 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
         </h1>
         
         {/* Filters */}
-        <div className="grid md:grid-cols-4 gap-4">
+  <div className="grid md:grid-cols-7 gap-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
             <input
@@ -152,6 +236,49 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
             <option value="medium">Medium</option>
             <option value="low">Low</option>
           </select>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
+            <option value="all">Semua Kategori</option>
+            {isLoadingCategories ? (
+              <option value="" disabled>Memuat kategori...</option>
+            ) : (
+              categories.map(c => (
+                <option key={c.kategori_id} value={c.nama_kategori}>{c.nama_kategori}</option>
+              ))
+            )}
+          </select>
+
+          {/* Satu input kalender untuk filter rentang (set Mulai/Selesai) */}
+          <div className="relative">
+            <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <input
+              type="date"
+              value={activeBound === 'start' ? startDate : endDate}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (activeBound === 'start') setStartDate(v);
+                else setEndDate(v);
+              }}
+              min={activeBound === 'end' && startDate ? startDate : undefined}
+              max={activeBound === 'start' && endDate ? endDate : undefined}
+              className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            />
+          </div>
+
+          {/* Pemilih batas Mulai/Selesai */}
+          <select
+            value={activeBound}
+            onChange={(e) => setActiveBound(e.target.value as 'start' | 'end')}
+            className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            title="Atur tanggal Mulai/Selesai"
+          >
+            <option value="start">Mulai</option>
+            <option value="end">Selesai</option>
+          </select>
           
           <div className="flex items-center text-sm text-gray-600">
             <Filter className="h-4 w-4 mr-2" />
@@ -159,6 +286,8 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
           </div>
         </div>
       </div>
+
+      {/* Quick category chips removed as requested (dropdown only) */}
 
       {/* Notification Banner for Completed Tickets */}
       {tickets.filter(t => t.status.toLowerCase() === 'completed' && t.submittedBy === currentUser.name).length > 0 && (
@@ -179,8 +308,8 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
 
       {/* Tickets List */}
       <div className="grid gap-4">
-        {filteredTickets.length > 0 ? (
-          filteredTickets.map(ticket => (
+        {currentTickets.length > 0 ? (
+          currentTickets.map(ticket => (
             <div key={ticket.id} className={`bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow ${
               ticket.status.toLowerCase() === 'completed' && ticket.submittedBy === currentUser.name 
                 ? 'ring-2 ring-purple-300 bg-purple-50' 
@@ -337,6 +466,68 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
             </p>
           </div>
         )}
+
+        {/* Pagination */}
+        {filteredTickets.length > itemsPerPage && (
+          <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6 mt-4 rounded-xl shadow-lg">
+            <div className="flex-1 flex justify-between sm:hidden">
+              <button
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Previous
+              </button>
+              <button
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+            </div>
+            <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm text-gray-700">
+                  Showing <span className="font-medium">{indexOfFirstTicket + 1}</span> to{' '}
+                  <span className="font-medium">{Math.min(indexOfLastTicket, filteredTickets.length)}</span> of{' '}
+                  <span className="font-medium">{filteredTickets.length}</span> tickets
+                </p>
+              </div>
+              <div>
+                <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                  <button
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      key={page}
+                      onClick={() => handlePageChange(page)}
+                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                        page === currentPage
+                          ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
+                          : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </nav>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Ticket Detail Modal */}
@@ -345,7 +536,7 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
           ticketId={selectedTicketDetail}
           isOpen={true}
           onClose={() => setSelectedTicketDetail(null)}
-          currentUserRole={currentUser.role}
+          currentUserRole={currentUser.role === 'pelapor' ? 'user' : currentUser.role}
           currentUser={currentUser}
           onLogout={onLogout}
         />

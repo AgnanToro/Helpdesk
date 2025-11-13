@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { User, Ticket } from '../../types';
-import { Clock, AlertCircle, CheckCircle, Settings, Filter, Search, ChevronDown, ChevronUp, FileText, Eye } from 'lucide-react';
+import { Clock, AlertCircle, CheckCircle, Settings, Filter, Search, ChevronDown, ChevronUp, FileText, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProgressReport } from './ProgressReport';
 import { TicketDetail } from '../shared/TicketDetail';
 
@@ -23,6 +23,8 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
   const [isLoading, setIsLoading] = useState(true);
   const [expandedTickets, setExpandedTickets] = useState<Set<string>>(new Set());
   const [selectedTicketDetail, setSelectedTicketDetail] = useState<number | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
 
   const toggleTicketExpansion = (ticketId: string) => {
     setExpandedTickets(prev => {
@@ -153,6 +155,18 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
     return matchesSearch && matchesStatus && matchesPriority;
   });
 
+  // Pagination logic
+  const totalPages = Math.ceil(filteredTickets.length / itemsPerPage);
+  const paginatedTickets = filteredTickets.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterStatus, filterPriority, searchTerm]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -185,7 +199,7 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Assigned</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {assignedTickets.filter(t => t.status === 'open').length}
+                  {assignedTickets.filter(t => t.status.toLowerCase() === 'assigned').length}
                 </p>
               </div>
             </div>
@@ -197,7 +211,7 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">In Progress</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {assignedTickets.filter(t => t.status === 'in_progress').length}
+                  {assignedTickets.filter(t => t.status.toLowerCase() === 'in_progress').length}
                 </p>
               </div>
             </div>
@@ -209,7 +223,7 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Completed Today</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {assignedTickets.filter(t => t.status === 'resolved' && 
+                  {assignedTickets.filter(t => t.status.toLowerCase() === 'completed' && 
                     new Date(t.updatedAt || '').toDateString() === new Date().toDateString()).length}
                 </p>
               </div>
@@ -222,7 +236,7 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Urgent</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {assignedTickets.filter(t => t.priority === 'urgent').length}
+                  {assignedTickets.filter(t => t.priority.toLowerCase() === 'urgent').length}
                 </p>
               </div>
             </div>
@@ -289,76 +303,112 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
               </p>
             </div>
           ) : (
-            filteredTickets.map((ticket) => (
-              <div key={ticket.id} className="bg-white rounded-lg shadow hover:shadow-md transition-shadow">
-                <div className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-lg font-semibold text-gray-900">{ticket.title}</h3>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getPriorityColor(ticket.priority)}`}>
-                          {ticket.priority.toUpperCase()}
-                        </span>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(ticket.status)}`}>
-                          {getStatusLabel(ticket.status)}
-                        </span>
+            <>
+              {paginatedTickets.map((ticket) => (
+                <div key={ticket.id} className="bg-white rounded-lg shadow hover:shadow-md transition-shadow">
+                  <div className="p-6">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <h3 className="text-lg font-semibold text-gray-900">{ticket.title}</h3>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getPriorityColor(ticket.priority)}`}>
+                            {ticket.priority.toUpperCase()}
+                          </span>
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(ticket.status)}`}>
+                            {getStatusLabel(ticket.status)}
+                          </span>
+                        </div>
+                        
+                        <p className="text-gray-600 mb-3">{ticket.description}</p>
+                        
+                        <div className="text-sm text-gray-500 space-y-1">
+                          <p><strong>Category:</strong> {ticket.category}</p>
+                          <p><strong>Submitted by:</strong> {ticket.submittedBy} ({ticket.unit})</p>
+                          <p><strong>Assigned:</strong> {new Date(ticket.assignedAt).toLocaleDateString()}</p>
+                          {ticket.adminNotes && <p><strong>Admin Notes:</strong> {ticket.adminNotes}</p>}
+                        </div>
                       </div>
-                      
-                      <p className="text-gray-600 mb-3">{ticket.description}</p>
-                      
-                      <div className="text-sm text-gray-500 space-y-1">
-                        <p><strong>Category:</strong> {ticket.category}</p>
-                        <p><strong>Submitted by:</strong> {ticket.submittedBy} ({ticket.unit})</p>
-                        <p><strong>Assigned:</strong> {new Date(ticket.assignedAt).toLocaleDateString()}</p>
-                        {ticket.adminNotes && <p><strong>Admin Notes:</strong> {ticket.adminNotes}</p>}
+
+                      <div className="ml-6 flex flex-col gap-2">
+                        {/* Lihat Detail Button */}
+                        <button
+                          onClick={() => setSelectedTicketDetail(parseInt(ticket.id))}
+                          className="flex items-center gap-1 px-3 py-1 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors"
+                        >
+                          <Eye className="h-4 w-4" />
+                          Lihat Detail
+                        </button>
+                        
+                        {/* Progress Report Toggle */}
+                        <button
+                          onClick={() => toggleTicketExpansion(ticket.id)}
+                          className="flex items-center gap-1 px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors"
+                        >
+                          <FileText className="h-4 w-4" />
+                          Update Progress
+                          {expandedTickets.has(ticket.id) ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
+                        </button>
                       </div>
                     </div>
+                  </div>
 
-                    <div className="ml-6 flex flex-col gap-2">
-                      {/* Lihat Detail Button */}
-                      <button
-                        onClick={() => setSelectedTicketDetail(parseInt(ticket.id))}
-                        className="flex items-center gap-1 px-3 py-1 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors"
-                      >
-                        <Eye className="h-4 w-4" />
-                        Lihat Detail
-                      </button>
-                      
-                      {/* Progress Report Toggle */}
-                      <button
-                        onClick={() => toggleTicketExpansion(ticket.id)}
-                        className="flex items-center gap-1 px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors"
-                      >
-                        <FileText className="h-4 w-4" />
-                        Update Progress
-                        {expandedTickets.has(ticket.id) ? (
-                          <ChevronUp className="h-4 w-4" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4" />
-                        )}
-                      </button>
+                  {/* Progress Report Section */}
+                  {expandedTickets.has(ticket.id) && (
+                    <div className="border-t border-gray-200 bg-gray-50">
+                      <div className="p-6">
+                        <h4 className="text-lg font-semibold text-gray-900 mb-4">Progress Reports</h4>
+                        <ProgressReport 
+                          ticketId={parseInt(ticket.id)} 
+                          technicianId={user.id}
+                          onReportSubmit={() => {
+                            // Optionally refresh ticket data or show success message
+                            console.log('Progress report submitted for ticket:', ticket.id);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="bg-white rounded-lg shadow p-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-gray-600">
+                      Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, filteredTickets.length)} of {filteredTickets.length} tickets
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-gray-600">
+                        Page {currentPage} of {totalPages}
+                      </span>
+                      <div className="flex gap-2 ml-4">
+                        <button
+                          onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                          disabled={currentPage === 1}
+                          className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                          Prev
+                        </button>
+                        <button
+                          onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                          disabled={currentPage === totalPages}
+                          className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+                        >
+                          Next
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
-
-                {/* Progress Report Section */}
-                {expandedTickets.has(ticket.id) && (
-                  <div className="border-t border-gray-200 bg-gray-50">
-                    <div className="p-6">
-                      <h4 className="text-lg font-semibold text-gray-900 mb-4">Progress Reports</h4>
-                      <ProgressReport 
-                        ticketId={parseInt(ticket.id)} 
-                        technicianId={user.id}
-                        onReportSubmit={() => {
-                          // Optionally refresh ticket data or show success message
-                          console.log('Progress report submitted for ticket:', ticket.id);
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))
+              )}
+            </>
           )}
         </div>
       </div>

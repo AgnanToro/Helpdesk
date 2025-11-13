@@ -20,11 +20,15 @@ class ProgressReport extends Model
         'photo_path',
         'part_name',
         'estimated_date',
+        'part_estimated_arrival',
+        'completed_date',
         'cost',
     ];
 
     protected $casts = [
         'estimated_date' => 'date',
+        'part_estimated_arrival' => 'date',
+        'completed_date' => 'date',
         'cost' => 'decimal:2',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

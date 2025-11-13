@@ -27,6 +27,8 @@ export const UserList: React.FC<UserListProps> = ({ currentUser, onLogout }) => 
   const [filterRole, setFilterRole] = useState<string>('all');
   const [currentView, setCurrentView] = useState<'list' | 'create' | 'edit' | 'view'>('list');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
 
   // Fetch users
   useEffect(() => {
@@ -53,6 +55,40 @@ export const UserList: React.FC<UserListProps> = ({ currentUser, onLogout }) => 
       console.error('Error fetching users:', error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Toggle online status (for technicians only)
+  const handleToggleOnlineStatus = async (user: User) => {
+    if (user.role !== 'technician') {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch(`/api/v1/users/${user.id}/toggle-online`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        // Update local state
+        setUsers(prev => prev.map(u => 
+          u.id === user.id ? { ...u, is_online: !u.is_online } : u
+        ));
+        // Optional: show toast notification instead of alert
+        console.log(data.message);
+      } else {
+        const data = await response.json();
+        alert(data.message || 'Gagal mengubah status online');
+      }
+    } catch (error) {
+      console.error('Error toggling online status:', error);
+      alert('Terjadi kesalahan saat mengubah status');
     }
   };
 
@@ -119,6 +155,17 @@ export const UserList: React.FC<UserListProps> = ({ currentUser, onLogout }) => 
     
     return matchesSearch && matchesRole;
   });
+
+  // Pagination logic
+  const indexOfLastUser = currentPage * itemsPerPage;
+  const indexOfFirstUser = indexOfLastUser - itemsPerPage;
+  const currentUsers = filteredUsers.slice(indexOfFirstUser, indexOfLastUser);
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
+
+  const handlePageChange = (pageNumber: number) => {
+    setCurrentPage(pageNumber);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Handle navigation
   const handleCreateUser = () => {
@@ -300,12 +347,15 @@ export const UserList: React.FC<UserListProps> = ({ currentUser, onLogout }) => 
                     Role
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status Online
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {filteredUsers.map((user) => (
+                {currentUsers.map((user) => (
                   <tr key={user.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
@@ -334,6 +384,27 @@ export const UserList: React.FC<UserListProps> = ({ currentUser, onLogout }) => 
                       <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full border ${getRoleColor(user.role)}`}>
                         {getRoleLabel(user.role)}
                       </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {user.role === 'technician' ? (
+                        <button
+                          onClick={() => handleToggleOnlineStatus(user)}
+                          className={`relative inline-flex items-center h-6 rounded-full w-11 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                            user.is_online 
+                              ? 'bg-green-500 focus:ring-green-500' 
+                              : 'bg-gray-300 focus:ring-gray-400'
+                          }`}
+                          title={user.is_online ? 'Click to set Offline' : 'Click to set Online'}
+                        >
+                          <span
+                            className={`inline-block w-4 h-4 transform bg-white rounded-full transition-transform ${
+                              user.is_online ? 'translate-x-6' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      ) : (
+                        <span className="text-xs text-gray-400">-</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center space-x-2">
@@ -371,6 +442,68 @@ export const UserList: React.FC<UserListProps> = ({ currentUser, onLogout }) => 
             <div className="text-center py-8">
               <Users className="h-12 w-12 mx-auto mb-4 text-gray-400" />
               <p className="text-gray-500">Tidak ada user yang ditemukan</p>
+            </div>
+          )}
+
+          {/* Pagination */}
+          {filteredUsers.length > itemsPerPage && (
+            <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+              <div className="flex-1 flex justify-between sm:hidden">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
+              </div>
+              <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm text-gray-700">
+                    Showing <span className="font-medium">{indexOfFirstUser + 1}</span> to{' '}
+                    <span className="font-medium">{Math.min(indexOfLastUser, filteredUsers.length)}</span> of{' '}
+                    <span className="font-medium">{filteredUsers.length}</span> results
+                  </p>
+                </div>
+                <div>
+                  <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    <button
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                      className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Previous
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        onClick={() => handlePageChange(page)}
+                        className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                          page === currentPage
+                            ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
+                            : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                      className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Next
+                    </button>
+                  </nav>
+                </div>
+              </div>
             </div>
           )}
         </div>

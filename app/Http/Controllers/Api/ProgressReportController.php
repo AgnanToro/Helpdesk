@@ -24,7 +24,9 @@ class ProgressReportController extends Controller
                 'photo' => 'nullable|image|max:5120', // 5MB max
                 'part_name' => 'nullable|string',
                 'estimated_date' => 'nullable|date',
-                'cost' => 'nullable|numeric',
+                'part_estimated_arrival' => 'nullable|date',
+                'completed_date' => 'nullable|date',
+                'cost' => 'nullable|numeric|max:9999999999.99', // Sesuai dengan decimal(12,2)
             ]);
 
             $data = [
@@ -35,6 +37,8 @@ class ProgressReportController extends Controller
                 'status' => $request->status ?: null,
                 'part_name' => $request->part_name ?: null,
                 'estimated_date' => $request->estimated_date ?: null,
+                'part_estimated_arrival' => $request->part_estimated_arrival ?: null,
+                'completed_date' => $request->completed_date ?: null,
                 'cost' => $request->cost && $request->cost > 0 ? $request->cost : null,
                 'created_at' => now(),
             ];
@@ -76,6 +80,8 @@ class ProgressReportController extends Controller
 
     /**
      * Get progress reports for a ticket
+     * @param mixed $ticketId The ticket ID
+     * @return \Illuminate\Http\JsonResponse
      */
     public function getByTicket($ticketId)
     {
@@ -94,6 +100,8 @@ class ProgressReportController extends Controller
                         'photo_url' => $report->photo_path ? url('foto/' . $report->photo_path) : null,
                         'part_name' => $report->part_name,
                         'estimated_date' => $report->estimated_date,
+                        'part_estimated_arrival' => $report->part_estimated_arrival,
+                        'completed_date' => $report->completed_date,
                         'cost' => $report->cost,
                         'technician_id' => $report->technician_id,
                         'technician_name' => $report->technician->nama_lengkap ?? null,
@@ -118,6 +126,11 @@ class ProgressReportController extends Controller
         }
     }
 
+    /**
+     * Get type label
+     * @param mixed $type The type string
+     * @return string
+     */
     private function getTypeLabel($type)
     {
         $labels = [

@@ -72,6 +72,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onLogin }) => {
           name: data.user.name,
           nrp: data.user.nrp,
           unit: data.user.unit || 'Unknown',
+          email: data.user.email || `${data.user.nrp}@polda.com`, // Use provided email or generate from NRP
           role: data.user.role === 'pelapor' ? 'user' : data.user.role, // Map 'pelapor' to 'user'
         };
         

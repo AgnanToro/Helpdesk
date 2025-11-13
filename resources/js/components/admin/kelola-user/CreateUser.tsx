@@ -211,7 +211,7 @@ export const CreateUser: React.FC<CreateUserProps> = ({ onBack, currentUser, onL
           unit_id: selectedUnit?.unit_id || 1,
           role: formData.role,
           specialist_team_id: formData.role === 'technician' ? selectedTeam?.team_id : null,
-          max_concurrent_tickets: formData.role === 'technician' ? 5 : null
+          max_concurrent_tickets: formData.role === 'technician' ? 10 : null
         })
       });
 

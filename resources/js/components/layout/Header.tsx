@@ -85,6 +85,18 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout }) => {
                 </Link>
 
                 <Link
+                  to="/tickets"
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+                    location.pathname === '/tickets'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-blue-200 hover:bg-blue-800 hover:text-white'
+                  }`}
+                >
+                  <List className="h-4 w-4" />
+                  <span>Tickets</span>
+                </Link>
+
+                <Link
                   to="/admin"
                   className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
                     location.pathname === '/admin'

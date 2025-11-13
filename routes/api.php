@@ -68,6 +68,7 @@ Route::prefix('v1')->group(function () {
     // User Management routes (for admin)
     Route::apiResource('users', UserController::class);
     Route::get('users-stats', [UserController::class, 'getStats']);
+    Route::patch('users/{id}/toggle-online', [UserController::class, 'toggleOnlineStatus']);
     
     // Specialist Teams routes
     Route::get('specialist-teams', [SpecialistTeamController::class, 'index']);

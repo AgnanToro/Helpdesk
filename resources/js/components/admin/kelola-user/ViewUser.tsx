@@ -242,10 +242,10 @@ export const ViewUser: React.FC<ViewUserProps> = ({ user, onBack, onEdit, curren
                 
                 <div className="bg-blue-50 rounded-lg p-4">
                   <p className="text-sm text-blue-800">
-                    <strong>Max Concurrent Tickets:</strong> 5 tiket
+                    <strong>Max Concurrent Tickets:</strong> {user.max_concurrent_tickets || 10} tiket
                   </p>
                   <p className="text-sm text-blue-600 mt-1">
-                    Technician dapat menangani maksimal 5 tiket secara bersamaan.
+                    Technician dapat menangani maksimal {user.max_concurrent_tickets || 10} tiket secara bersamaan.
                   </p>
                 </div>
               </div>

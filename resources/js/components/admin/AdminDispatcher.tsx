@@ -11,7 +11,13 @@ import {
   Filter,
   Search,
   Users,
-  Activity
+  Activity,
+  Cpu,
+  Wifi,
+  Code,
+  Headphones,
+  Folder,
+  Shield
 } from 'lucide-react';
 
 
@@ -39,34 +45,51 @@ interface Technician {
   isOnline: boolean;
 }
 
+interface SpecialistTeam {
+  team_id: number;
+  nama_team: string;
+  deskripsi?: string;
+  color: string;
+  is_active: boolean;
+}
+
 export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout }) => {
   console.log('AdminDispatcher component rendered');
   const [pendingTickets, setPendingTickets] = useState<PendingTicket[]>([]);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
+  const [specialistTeams, setSpecialistTeams] = useState<SpecialistTeam[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<PendingTicket | null>(null);
   const [selectedTechnician, setSelectedTechnician] = useState<number | null>(null);
   const [dispatchNotes, setDispatchNotes] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('new');
   const [filterPriority, setFilterPriority] = useState<string>('all');
+  const [filterTeam, setFilterTeam] = useState<string>('all'); // Add team filter
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTicketDetail, setSelectedTicketDetail] = useState<number | null>(null);
+  const [currentTicketPage, setCurrentTicketPage] = useState(1);
+  const [ticketItemsPerPage] = useState(10);
+  const [currentTechnicianPage, setCurrentTechnicianPage] = useState(1);
+  const [technicianItemsPerPage] = useState(10);
 
   // Fetch pending tickets and technicians
   const fetchData = async () => {
     try {
-      const [ticketsResponse, techniciansResponse] = await Promise.all([
+      const [ticketsResponse, techniciansResponse, teamsResponse] = await Promise.all([
         fetch('/api/v1/aduans'),
-        fetch('/api/v1/technicians')
+        fetch('/api/v1/technicians'),
+        fetch('/api/v1/specialist-teams')
       ]);
 
       const ticketsData = await ticketsResponse.json();
       const techniciansData = await techniciansResponse.json();
+      const teamsData = await teamsResponse.json();
 
       if (ticketsData.success) {
         setPendingTickets(ticketsData.data);
       }
       if (techniciansData.success) setTechnicians(techniciansData.data);
+      if (teamsData.success) setSpecialistTeams(teamsData.data);
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -86,6 +109,11 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
 
     return () => clearInterval(interval);
   }, []);
+
+  // Reset technician pagination when filter changes
+  useEffect(() => {
+    setCurrentTechnicianPage(1);
+  }, [filterTeam]);
 
   // Validate and categorize ticket
   const handleValidateTicket = async (ticketId: number, isValid: boolean, notes?: string) => {
@@ -175,7 +203,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
         const assignedTech = result.data.assigned_to;
         setPendingTickets(prev => 
           prev.map(ticket => 
-            ticket.id === ticketId 
+            ticket.id === ticketId.toString() 
               ? { 
                   ...ticket, 
                   status: 'assigned' as any,
@@ -286,6 +314,26 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
     }
   };
 
+  // Helper function to get team icon dynamically
+  const getTeamIcon = (teamName: string) => {
+    const iconMap: Record<string, React.ComponentType<any>> = {
+      'Hardware Team': Cpu,
+      'Network Team': Wifi,
+      'Software Team': Code,
+      'IT Support Team': Headphones,
+      'General Team': Folder,
+    };
+    
+    // Return matched icon or default to Folder
+    return iconMap[teamName] || Folder;
+  };
+
+  // Helper function to get team color from database or fallback
+  const getTeamColor = (teamName: string): string => {
+    const team = specialistTeams.find(t => t.nama_team === teamName);
+    return team?.color || '#6B7280'; // Default gray if not found
+  };
+
   // Auto-suggest technician based on category and workload
   const suggestTechnician = (ticket: PendingTicket): Technician | null => {
     const availableTechs = technicians.filter(tech => 
@@ -307,7 +355,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
       // Network Team  
       'network': 'Network Team',
       'jaringan': 'Network Team',
-      'internet': 'Network Team',
+      'internet': 'Internet Team',
       'wifi': 'Network Team',
       'koneksi': 'Network Team',
       'router': 'Network Team',
@@ -367,7 +415,16 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
     return matchesSearch && matchesStatus && matchesPriority;
   });
 
-  
+  // Pagination for tickets
+  const indexOfLastTicket = currentTicketPage * ticketItemsPerPage;
+  const indexOfFirstTicket = indexOfLastTicket - ticketItemsPerPage;
+  const currentTickets = filteredTickets.slice(indexOfFirstTicket, indexOfLastTicket);
+  const totalTicketPages = Math.ceil(filteredTickets.length / ticketItemsPerPage);
+
+  const handleTicketPageChange = (pageNumber: number) => {
+    setCurrentTicketPage(pageNumber);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -493,7 +550,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
 
             {/* Tickets */}
             <div className="space-y-4">
-              {filteredTickets.map((ticket) => (
+              {currentTickets.map((ticket) => (
                 <div 
                   key={ticket.id} 
                   className={`bg-white rounded-lg shadow hover:shadow-md transition-shadow cursor-pointer ${
@@ -544,7 +601,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleValidateTicket(ticket.id, true);
+                                handleValidateTicket(parseInt(ticket.id), true);
                               }}
                               className="px-3 py-1.5 bg-green-600 text-white text-sm rounded hover:bg-green-700 transition-colors flex items-center gap-1"
                               title="Verifikasi laporan sebagai valid"
@@ -555,7 +612,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleValidateTicket(ticket.id, false, 'Rejected by admin');
+                                handleValidateTicket(parseInt(ticket.id), false, 'Rejected by admin');
                               }}
                               className="px-3 py-1.5 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition-colors flex items-center gap-1"
                               title="Tolak laporan"
@@ -580,7 +637,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                         
                         <select
                           value={ticket.priority}
-                          onChange={(e) => handlePriorityChange(ticket.id, e.target.value, 'Priority adjusted by admin')}
+                          onChange={(e) => handlePriorityChange(parseInt(ticket.id), e.target.value, 'Priority adjusted by admin')}
                           onClick={(e) => e.stopPropagation()}
                           className="px-3 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         >
@@ -595,6 +652,68 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                 </div>
               ))}
             </div>
+
+            {/* Pagination for Tickets */}
+            {filteredTickets.length > ticketItemsPerPage && (
+              <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6 mt-4">
+                <div className="flex-1 flex justify-between sm:hidden">
+                  <button
+                    onClick={() => handleTicketPageChange(currentTicketPage - 1)}
+                    disabled={currentTicketPage === 1}
+                    className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={() => handleTicketPageChange(currentTicketPage + 1)}
+                    disabled={currentTicketPage === totalTicketPages}
+                    className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+                <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm text-gray-700">
+                      Showing <span className="font-medium">{indexOfFirstTicket + 1}</span> to{' '}
+                      <span className="font-medium">{Math.min(indexOfLastTicket, filteredTickets.length)}</span> of{' '}
+                      <span className="font-medium">{filteredTickets.length}</span> tickets
+                    </p>
+                  </div>
+                  <div>
+                    <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                      <button
+                        onClick={() => handleTicketPageChange(currentTicketPage - 1)}
+                        disabled={currentTicketPage === 1}
+                        className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Previous
+                      </button>
+                      {Array.from({ length: totalTicketPages }, (_, i) => i + 1).map((page) => (
+                        <button
+                          key={page}
+                          onClick={() => handleTicketPageChange(page)}
+                          className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                            page === currentTicketPage
+                              ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
+                              : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => handleTicketPageChange(currentTicketPage + 1)}
+                        disabled={currentTicketPage === totalTicketPages}
+                        className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Next
+                      </button>
+                    </nav>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Assignment Panel */}
@@ -639,7 +758,8 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                           const categoryToTeam = {
                             'hardware': 'Hardware Team', 'komputer': 'Hardware Team', 'printer': 'Hardware Team',
                             'network': 'Network Team', 'jaringan': 'Network Team', 'internet': 'Network Team',
-                            'software': 'Software Team', 'aplikasi': 'Software Team', 'sistem': 'Software Team'
+                            'software': 'Software Team', 'aplikasi': 'Software Team', 'sistem': 'Software Team',
+                           
                           };
                           
                           for (const [keyword, team] of Object.entries(categoryToTeam)) {
@@ -649,18 +769,13 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                             }
                           }
                           
-                          const teamColors = {
-                            'Hardware Team': '#EF4444',
-                            'Network Team': '#3B82F6', 
-                            'Software Team': '#10B981',
-                            'IT Support Team': '#8B5CF6'
-                          };
+                          const detectedColor = getTeamColor(detectedTeam);
                           
                           return (
                             <div className="flex items-center gap-2 mt-1">
                               <div 
                                 className="w-3 h-3 rounded-full" 
-                                style={{ backgroundColor: teamColors[detectedTeam] }}
+                                style={{ backgroundColor: detectedColor }}
                               ></div>
                               <span className="text-xs text-gray-600">Cocok untuk: {detectedTeam}</span>
                             </div>
@@ -707,79 +822,192 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
 
                   {/* Technician Selection by Team */}
                   <div className="mb-4">
-                    <label className="block text-sm font-medium text-gray-700 mb-3">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
                       Pilih Teknisi (berdasarkan team)
                     </label>
                     
+                    {/* Team Filter Dropdown */}
+                    <div className="mb-3">
+                      <select
+                        value={filterTeam}
+                        onChange={(e) => setFilterTeam(e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      >
+                        <option value="all">Tampilkan Semua Team</option>
+                        {specialistTeams.map(team => (
+                          <option key={team.team_id} value={team.nama_team}>
+                            {team.nama_team}
+                          </option>
+                        ))}
+                        <option value="General">General / Lainnya</option>
+                      </select>
+                    </div>
+                    
                     {/* Group technicians by team */}
                     {(() => {
-                      const techsByTeam = technicians
-                        .filter(tech => tech.isOnline && tech.currentLoad < tech.maxLoad)
-                        .reduce((acc, tech) => {
-                          const team = tech.team_name || 'Other';
+                      // Filter technicians based on selected team filter
+                      const filteredTechs = filterTeam === 'all' 
+                        ? technicians 
+                        : technicians.filter(tech => tech.team_name === filterTeam);
+                      
+                      // Pagination for technicians
+                      const indexOfLastTech = currentTechnicianPage * technicianItemsPerPage;
+                      const indexOfFirstTech = indexOfLastTech - technicianItemsPerPage;
+                      const currentTechs = filteredTechs.slice(indexOfFirstTech, indexOfLastTech);
+                      const totalTechPages = Math.ceil(filteredTechs.length / technicianItemsPerPage);
+                      
+                      const handleTechPageChange = (pageNumber: number) => {
+                        setCurrentTechnicianPage(pageNumber);
+                      };
+                      
+                      // Group by team
+                      const techsByTeam = currentTechs.reduce((acc, tech) => {
+                          const team = tech.team_name || 'General';
                           if (!acc[team]) acc[team] = [];
                           acc[team].push(tech);
                           return acc;
                         }, {} as Record<string, typeof technicians>);
                       
-                      const teamColors = {
-                        'Hardware Team': '#EF4444',
-                        'Network Team': '#3B82F6', 
-                        'Software Team': '#10B981',
-                        'IT Support Team': '#8B5CF6'
-                      };
+                      if (Object.keys(techsByTeam).length === 0) {
+                        return (
+                          <div className="text-center py-4 text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+                            <Users className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                            <p className="text-sm">Tidak ada teknisi di team ini</p>
+                          </div>
+                        );
+                      }
                       
-                      return Object.entries(techsByTeam).map(([team, techs]) => (
-                        <div key={team} className="mb-3">
-                          <div className="flex items-center gap-2 mb-2">
-                            <div 
-                              className="w-3 h-3 rounded-full" 
-                              style={{ backgroundColor: teamColors[team] || '#6B7280' }}
-                            ></div>
-                            <span className="text-sm font-medium text-gray-700">{team}</span>
-                            <span className="text-xs text-gray-500">({techs.length} tersedia)</span>
-                          </div>
-                          <div className="grid gap-2">
-                            {techs.map(tech => (
-                              <button
-                                key={tech.id}
-                                onClick={() => setSelectedTechnician(tech.id)}
-                                className={`p-3 text-left border rounded-lg transition-all ${
-                                  selectedTechnician === tech.id 
-                                    ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200' 
-                                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                                }`}
-                              >
-                                <div className="flex items-center justify-between">
-                                  <div>
-                                    <p className="font-medium text-gray-900">{tech.name}</p>
-                                    <p className="text-xs text-gray-500">{tech.email}</p>
-                                  </div>
-                                  <div className="text-right">
-                                    <p className="text-sm font-medium text-gray-700">
-                                      {tech.currentLoad}/{tech.maxLoad}
-                                    </p>
-                                    <div className="w-16 bg-gray-200 rounded-full h-1.5 mt-1">
-                                      <div 
-                                        className="bg-blue-600 h-1.5 rounded-full" 
-                                        style={{ width: `${(tech.currentLoad / tech.maxLoad) * 100}%` }}
-                                      ></div>
-                                    </div>
-                                  </div>
+                      return (
+                        <>
+                          {Object.entries(techsByTeam).map(([team, techs]) => {
+                            const availableCount = techs.filter(t => t.isOnline && t.currentLoad < t.maxLoad).length;
+                            const TeamIcon = getTeamIcon(team);
+                            const teamColor = getTeamColor(team);
+                            
+                            return (
+                              <div key={team} className="mb-4">
+                                <div className="flex items-center gap-2 mb-2 bg-gray-50 p-2 rounded-lg">
+                                  <TeamIcon className="h-4 w-4" style={{ color: teamColor }} />
+                                  <div 
+                                    className="w-3 h-3 rounded-full" 
+                                    style={{ backgroundColor: teamColor }}
+                                  ></div>
+                                  <span className="text-sm font-semibold text-gray-800">{team}</span>
+                                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
+                                    {availableCount} tersedia
+                                  </span>
+                                  <span className="text-xs text-gray-500">
+                                    / {techs.length} total
+                                  </span>
                                 </div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      ));
+                                <div className="grid gap-2">
+                                  {techs.map(tech => {
+                                    const isAvailable = tech.isOnline && tech.currentLoad < tech.maxLoad;
+                                    const loadPercentage = (tech.currentLoad / tech.maxLoad) * 100;
+                                    
+                                    return (
+                                      <button
+                                        key={tech.id}
+                                        onClick={() => setSelectedTechnician(tech.id)}
+                                        disabled={!isAvailable}
+                                        className={`p-3 text-left border rounded-lg transition-all ${
+                                          selectedTechnician === tech.id 
+                                            ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200' 
+                                            : isAvailable
+                                            ? 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                            : 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
+                                        }`}
+                                      >
+                                        <div className="flex items-center justify-between">
+                                          <div className="flex-1">
+                                            <div className="flex items-center gap-2">
+                                              <p className="font-medium text-gray-900">{tech.name}</p>
+                                              {!tech.isOnline && (
+                                                <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
+                                                  Offline
+                                                </span>
+                                              )}
+                                              {tech.isOnline && tech.currentLoad >= tech.maxLoad && (
+                                                <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">
+                                                  Penuh
+                                                </span>
+                                              )}
+                                              {isAvailable && (
+                                                <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                                                  ✓ Tersedia
+                                                </span>
+                                              )}
+                                            </div>
+                                            <p className="text-xs text-gray-500 mt-0.5">{tech.email}</p>
+                                          </div>
+                                          <div className="text-right ml-3">
+                                            <p className="text-sm font-semibold text-gray-700">
+                                              {tech.currentLoad}/{tech.maxLoad}
+                                            </p>
+                                            <div className="w-20 bg-gray-200 rounded-full h-2 mt-1">
+                                              <div 
+                                                className={`h-2 rounded-full ${
+                                                  loadPercentage >= 100 ? 'bg-red-500' :
+                                                  loadPercentage >= 80 ? 'bg-yellow-500' :
+                                                  'bg-green-500'
+                                                }`}
+                                                style={{ width: `${Math.min(loadPercentage, 100)}%` }}
+                                              ></div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                          
+                          {/* Pagination for Technicians */}
+                          {filteredTechs.length > technicianItemsPerPage && (
+                            <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-3">
+                              <div>
+                                <p className="text-xs text-gray-600">
+                                  Showing <span className="font-medium">{indexOfFirstTech + 1}</span> to{' '}
+                                  <span className="font-medium">{Math.min(indexOfLastTech, filteredTechs.length)}</span> of{' '}
+                                  <span className="font-medium">{filteredTechs.length}</span> technicians
+                                </p>
+                              </div>
+                              <div className="flex gap-1">
+                                <button
+                                  onClick={() => handleTechPageChange(currentTechnicianPage - 1)}
+                                  disabled={currentTechnicianPage === 1}
+                                  className="px-2 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Prev
+                                </button>
+                                {Array.from({ length: totalTechPages }, (_, i) => i + 1).map((page) => (
+                                  <button
+                                    key={page}
+                                    onClick={() => handleTechPageChange(page)}
+                                    className={`px-2 py-1 text-xs border rounded ${
+                                      page === currentTechnicianPage
+                                        ? 'bg-blue-500 text-white border-blue-500'
+                                        : 'border-gray-300 hover:bg-gray-50'
+                                    }`}
+                                  >
+                                    {page}
+                                  </button>
+                                ))}
+                                <button
+                                  onClick={() => handleTechPageChange(currentTechnicianPage + 1)}
+                                  disabled={currentTechnicianPage === totalTechPages}
+                                  className="px-2 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Next
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      );
                     })()}
-                    
-                    {technicians.filter(tech => tech.isOnline && tech.currentLoad < tech.maxLoad).length === 0 && (
-                      <div className="text-center py-4 text-gray-500">
-                        <Users className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-                        <p>Tidak ada teknisi yang tersedia</p>
-                      </div>
-                    )}
                   </div>
 
                   {/* Dispatch Notes */}

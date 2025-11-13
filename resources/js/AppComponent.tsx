@@ -108,7 +108,7 @@ function App() {
         // Refresh tickets after adding new one
         const fetchResponse = currentUser?.role === 'admin' 
           ? await fetch('/api/v1/aduans')
-          : await fetch(`/api/v1/aduans?user_id=${currentUser.id}`);
+          : await fetch(`/api/v1/aduans?user_id=${currentUser?.id}`);
         
         const data = await fetchResponse.json();
         if (data.success) {

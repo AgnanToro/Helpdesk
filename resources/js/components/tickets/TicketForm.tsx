@@ -20,7 +20,7 @@ export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
     title: '',
     description: '',
     category: '',
-    priority: 'medium' as const,
+    priority: 'medium' as 'low' | 'medium' | 'high' | 'urgent',
     contactInfo: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -165,7 +165,18 @@ export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
           contactInfo: formData.contactInfo
         });
         
-        alert('Aduan berhasil dikirim!');
+        // Custom message based on priority and auto-assignment status
+        let successMessage = result.message || 'Aduan berhasil dikirim!';
+        
+        if (formData.priority.toLowerCase() === 'urgent') {
+          if (result.data?.autoAssigned) {
+            successMessage = ` TIKET URGENT BERHASIL DIBUAT!\n\nTiket Anda telah langsung ditugaskan ke teknisi: ${result.data.assignedTo}\n\nTiket akan segera ditangani tanpa menunggu validasi admin.`;
+          } else {
+            successMessage = ` TIKET URGENT BERHASIL DIBUAT!\n\n Saat ini tidak ada teknisi yang tersedia.\nTiket Anda sedang menunggu penanganan admin untuk segera ditindaklanjuti.`;
+          }
+        }
+        
+        alert(successMessage);
         navigate('/dashboard');
       } else {
         alert('Gagal mengirim aduan: ' + (result.message || 'Unknown error'));
@@ -301,6 +312,19 @@ export const TicketForm: React.FC<TicketFormProps> = ({ user, onSubmit }) => {
                   </option>
                 ))}
               </select>
+              
+              {/* Info box for Urgent priority */}
+              {formData.priority === 'urgent' && (
+                <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                    <div className="text-sm text-red-800">
+                      <p className="font-semibold mb-1">⚡ Tiket URGENT</p>
+                      <p>Tiket dengan prioritas urgent akan <strong>langsung ditugaskan ke teknisi</strong> tanpa menunggu validasi admin untuk penanganan segera.</p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

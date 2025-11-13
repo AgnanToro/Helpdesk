@@ -17,9 +17,9 @@ class TechnicianController extends Controller
                           ->with(['unit', 'specialistTeam'])
                           ->get()
                           ->map(function ($user) {
-                              // Calculate current workload
+                              // Calculate current workload (count active tickets)
                               $currentLoad = $user->assignedAduans()
-                                                 ->whereIn('status', ['Ditugaskan', 'Dikerjakan'])
+                                                 ->whereIn('status', ['Assigned', 'In_Progress'])
                                                  ->count();
                               
                               return [
@@ -30,7 +30,7 @@ class TechnicianController extends Controller
                                   'team_name' => $user->specialistTeam->nama_team ?? 'General',
                                   'team_color' => $user->specialistTeam->color ?? '#6B7280',
                                   'currentLoad' => $currentLoad,
-                                  'maxLoad' => $user->max_concurrent_tickets ?? 5,
+                                  'maxLoad' => $user->max_concurrent_tickets ?? 10, // Default 10 if not set
                                   'isOnline' => (bool) $user->is_online,
                                   'unit' => $user->unit->nama_unit ?? 'Unknown'
                               ];
@@ -112,16 +112,16 @@ class TechnicianController extends Controller
         }
 
         $stats = [
-            'assigned' => $technician->assignedAduans()->where('status', 'Ditugaskan')->count(),
-            'in_progress' => $technician->assignedAduans()->where('status', 'Dikerjakan')->count(),
+            'assigned' => $technician->assignedAduans()->where('status', 'Assigned')->count(),
+            'in_progress' => $technician->assignedAduans()->where('status', 'In_Progress')->count(),
             'completed_today' => $technician->assignedAduans()
-                                           ->where('status', 'Selesai')
+                                           ->where('status', 'Completed')
                                            ->whereDate('last_update', today())
                                            ->count(),
-            'total_completed' => $technician->assignedAduans()->where('status', 'Selesai')->count(),
+            'total_completed' => $technician->assignedAduans()->where('status', 'Completed')->count(),
             'urgent_tickets' => $technician->assignedAduans()
                                           ->where('prioritas', 'Urgent')
-                                          ->whereIn('status', ['Ditugaskan', 'Dikerjakan'])
+                                          ->whereIn('status', ['Assigned', 'In_Progress'])
                                           ->count(),
         ];
 

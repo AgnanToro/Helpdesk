@@ -83,20 +83,66 @@ class AduanController extends Controller
                 $fotoName = time() . '_' . $foto->getClientOriginalName();
                 $foto->move(public_path('foto'), $fotoName);
                 $fotoPath = $fotoName;
-            }        $aduan = Aduan::create([
+            }
+        
+        // Determine initial status and technician assignment based on priority
+        $prioritas = ucfirst($request->prioritas); // Convert to title case for DB
+        $isUrgent = strtolower($request->prioritas) === 'urgent';
+        
+        // For urgent tickets, auto-assign to available technician
+        $technicianId = null;
+        $status = 'New'; // Default status
+        $assignedAt = null;
+        $dispatchNotes = null;
+        
+        if ($isUrgent) {
+            // Find available technician with least workload
+            $availableTechnician = $this->findAvailableTechnician();
+            
+            if ($availableTechnician) {
+                $technicianId = $availableTechnician->user_id;
+                $status = 'Assigned';
+                $assignedAt = Carbon::now();
+                $dispatchNotes = 'Auto-assigned: Tiket URGENT langsung ditangani teknisi tanpa validasi admin.';
+                
+                \Log::info('Urgent ticket auto-assigned', [
+                    'technician_id' => $technicianId,
+                    'technician_name' => $availableTechnician->nama_lengkap,
+                    'specialist_team' => $availableTechnician->specialistTeam->nama_team ?? 'General'
+                ]);
+            } else {
+                // No technician available, ticket will be pending for admin to assign manually
+                $status = 'New';
+                $dispatchNotes = 'URGENT: Tidak ada teknisi tersedia saat ini. Memerlukan penanganan admin segera.';
+                
+                \Log::warning('Urgent ticket created but no technician available for auto-assignment');
+            }
+        }
+        
+        $aduan = Aduan::create([
             'user_id' => $request->user_id,
             'kategori_id' => $request->kategori_id,
             'judul' => $request->judul,
             'deskripsi' => $request->deskripsi,
             'kontak' => $request->kontak,
             'tanggal_lapor' => Carbon::now(),
-            'status' => 'New',
-            'prioritas' => ucfirst($request->prioritas), // Convert back to title case for DB
+            'status' => $status,
+            'prioritas' => $prioritas,
             'foto' => $fotoPath,
+            'technician_id' => $technicianId,
+            'assigned_at' => $assignedAt,
+            'dispatch_notes' => $dispatchNotes,
             'last_update' => Carbon::now(),
         ]);
 
-        $aduan->load(['user.unit', 'kategori']);
+        $aduan->load(['user.unit', 'kategori', 'technician.specialistTeam']);
+
+        $responseMessage = 'Aduan created successfully';
+        if ($isUrgent && $technicianId) {
+            $responseMessage = 'Tiket URGENT berhasil dibuat dan langsung ditugaskan ke teknisi.';
+        } elseif ($isUrgent && !$technicianId) {
+            $responseMessage = 'Tiket URGENT berhasil dibuat. Menunggu teknisi tersedia untuk penanganan segera.';
+        }
 
         return response()->json([
             'success' => true,
@@ -110,11 +156,38 @@ class AduanController extends Controller
                 'submittedBy' => $aduan->user->nama_lengkap,
                 'unit' => $aduan->user->unit->nama_unit,
                 'contactInfo' => $aduan->user->no_telp,
+                'assignedTo' => $aduan->technician ? 
+                    $aduan->technician->nama_lengkap . ' – ' . ($aduan->technician->specialistTeam->nama_team ?? 'General') : null,
                 'createdAt' => $aduan->tanggal_lapor,
                 'updatedAt' => $aduan->last_update,
+                'autoAssigned' => $isUrgent && $technicianId !== null,
             ],
-            'message' => 'Aduan created successfully'
+            'message' => $responseMessage
         ], 201);
+    }
+    
+    /**
+     * Find available technician with least workload for auto-assignment
+     */
+    private function findAvailableTechnician()
+    {
+        // Get all available technicians (online and has capacity)
+        $availableTechnicians = User::technicians()
+            ->online()
+            ->with('specialistTeam')
+            ->get()
+            ->filter(function ($technician) {
+                return $technician->isAvailableForNewTicket();
+            });
+        
+        if ($availableTechnicians->isEmpty()) {
+            return null;
+        }
+        
+        // Find technician with least current workload
+        return $availableTechnicians->sortBy(function ($technician) {
+            return $technician->getCurrentTicketCount();
+        })->first();
     }
 
     /**
@@ -560,7 +633,7 @@ class AduanController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $technicians->map(function ($tech) {
+            'data' => $technicians->map(function ($tech) use ($aduan) {
                 return [
                     'id' => $tech->user_id,
                     'name' => $tech->nama_lengkap,
@@ -669,7 +742,6 @@ class AduanController extends Controller
             'sistem' => 'Software Team',
             'email' => 'Software Team',
             'program' => 'Software Team',
-            'aplikasi' => 'Software Team',
             'operating' => 'Software Team',
             
             // IT Support Team (general issues)

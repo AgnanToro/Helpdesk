@@ -13,7 +13,9 @@ interface ProgressReport {
   description: string;
   photo?: File;
   partName?: string;
-  estimatedDate?: string;
+  partEstimatedArrival?: string; // Estimasi kedatangan part (part_order)
+  estimatedDate?: string; // Estimasi tanggal selesai (estimation)
+  completedDate?: string; // Tanggal selesai aktual (status Completed)
   cost?: number;
 }
 
@@ -25,6 +27,8 @@ interface ProgressReportHistory {
   photo_path?: string;
   part_name?: string;
   estimated_date?: string;
+  part_estimated_arrival?: string;
+  completed_date?: string;
   cost?: number;
   created_at: string;
   updated_at: string;
@@ -76,17 +80,33 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
     setIsSubmitting(true);
     
     try {
+      // Validasi cost sebelum submit
+      if (report.cost && report.cost > 9999999999.99) {
+        alert('Estimasi biaya terlalu besar! Maksimal Rp 9.999.999.999,99');
+        setIsSubmitting(false);
+        return;
+      }
+
       const formData = new FormData();
       formData.append('ticket_id', ticketId.toString());
       formData.append('technician_id', technicianId);
       formData.append('type', report.type);
       formData.append('description', report.description);
       
-      // Kirim semua field, tidak peduli kosong atau tidak
+      // Kirim field yang relevan
       formData.append('status', report.status || '');
       if (report.photo) formData.append('photo', report.photo);
       formData.append('part_name', report.partName || '');
-      formData.append('estimated_date', report.estimatedDate || '');
+      
+      // 3 field tanggal terpisah
+      formData.append('part_estimated_arrival', report.partEstimatedArrival || ''); // Kedatangan part
+      formData.append('estimated_date', report.estimatedDate || ''); // Estimasi selesai  
+      
+      // completed_date hanya jika status Completed
+      if (report.status === 'Completed') {
+        formData.append('completed_date', report.completedDate || new Date().toISOString().split('T')[0]);
+      }
+      
       formData.append('cost', report.cost ? report.cost.toString() : '0');
 
       const response = await fetch(`/api/v1/tickets/${ticketId}/progress-reports`, {
@@ -121,7 +141,9 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
       description: reportToEdit.description,
       status: reportToEdit.status,
       partName: reportToEdit.part_name,
+      partEstimatedArrival: reportToEdit.part_estimated_arrival,
       estimatedDate: reportToEdit.estimated_date,
+      completedDate: reportToEdit.completed_date,
       cost: reportToEdit.cost
     });
     setReportType(reportToEdit.type);
@@ -223,10 +245,22 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
                             <span>Part: {historyItem.part_name}</span>
                           </div>
                         )}
+                        {historyItem.part_estimated_arrival && (
+                          <div className="flex items-center gap-2">
+                            <Calendar className="h-3 w-3" />
+                            <span>Estimasi Kedatangan Part: {new Date(historyItem.part_estimated_arrival).toLocaleDateString()}</span>
+                          </div>
+                        )}
                         {historyItem.estimated_date && (
                           <div className="flex items-center gap-2">
                             <Calendar className="h-3 w-3" />
-                            <span>Estimated: {new Date(historyItem.estimated_date).toLocaleDateString()}</span>
+                            <span>Estimasi Selesai: {new Date(historyItem.estimated_date).toLocaleDateString()}</span>
+                          </div>
+                        )}
+                        {historyItem.completed_date && (
+                          <div className="flex items-center gap-2">
+                            <CheckCircle className="h-3 w-3" />
+                            <span>Tanggal Selesai: {new Date(historyItem.completed_date).toLocaleDateString()}</span>
                           </div>
                         )}
                         {historyItem.cost && (
@@ -328,7 +362,17 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
             </label>
             <select
               value={report.status || ''}
-              onChange={(e) => setReport(prev => ({ ...prev, status: e.target.value }))}
+              onChange={(e) => {
+                const newStatus = e.target.value;
+                setReport(prev => ({ 
+                  ...prev, 
+                  status: newStatus,
+                  // Auto-fill tanggal selesai jika pilih Completed
+                  completedDate: newStatus === 'Completed' 
+                    ? new Date().toISOString().split('T')[0] 
+                    : prev.completedDate
+                }));
+              }}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value="">Pilih Status</option>
@@ -336,6 +380,22 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
               <option value="Completed">Selesai</option>
               <option value="Assigned">Butuh Bantuan</option>
             </select>
+            
+            {/* Input Tanggal Selesai - HANYA muncul saat pilih Completed */}
+            {report.status === 'Completed' && (
+              <div className="mt-3">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Tanggal Selesai
+                </label>
+                <input
+                  type="date"
+                  value={report.completedDate || ''}
+                  onChange={(e) => setReport(prev => ({ ...prev, completedDate: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+                <p className="text-xs text-gray-500 mt-1">Otomatis terisi tanggal hari ini, bisa diubah jika perlu</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -389,8 +449,32 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
               <input
                 type="number"
                 value={report.cost || ''}
-                onChange={(e) => setReport(prev => ({ ...prev, cost: parseInt(e.target.value) }))}
+                onChange={(e) => {
+                  const value = parseFloat(e.target.value);
+                  // Validasi maksimal 9999999999.99 (sesuai decimal(12,2))
+                  if (!isNaN(value) && value <= 9999999999.99) {
+                    setReport(prev => ({ ...prev, cost: value }));
+                  } else if (e.target.value === '') {
+                    setReport(prev => ({ ...prev, cost: undefined }));
+                  }
+                }}
                 placeholder="500000"
+                max="9999999999.99"
+                step="0.01"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Maksimal Rp 9.999.999.999,99
+              </p>
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Estimasi Kedatangan Part
+              </label>
+              <input
+                type="date"
+                value={report.partEstimatedArrival || ''}
+                onChange={(e) => setReport(prev => ({ ...prev, partEstimatedArrival: e.target.value }))}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>

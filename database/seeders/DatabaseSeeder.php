@@ -14,10 +14,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            HelpdeskSeeder::class,
-            SpecialistTeamSeeder::class,
-            AdminSeeder::class,
-            UpdatedTechnicianSeeder::class,
+            AdminSeeder::class,                  // 1. Create admin first
+            SpecialistTeamSeeder::class,         // 2. Create teams
+            UpdatedTechnicianSeeder::class,      // 3. Create technicians
+            HelpdeskSeeder::class,               // 4. Last: Create units, categories, sample tickets
         ]);
     }
 }

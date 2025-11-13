@@ -13,9 +13,11 @@ import {
   DollarSign,
   FileText,
   Home,
-  ChevronRight
+  ChevronRight,
+  Download
 } from 'lucide-react';
 import Header from '../layout/Header';
+import { TicketPrintView, generateTicketPDF } from './TicketPrintView';
 
 interface User {
   name: string;
@@ -61,7 +63,9 @@ interface ProgressReportDetail {
   photo_path?: string;
   photo_url?: string; // Tambahan untuk URL foto dari backend
   part_name?: string;
-  estimated_date?: string;
+  estimated_date?: string; // Estimasi tanggal selesai
+  part_estimated_arrival?: string; // Estimasi kedatangan part
+  completed_date?: string; // Tanggal selesai aktual
   cost?: number;
   technician_id?: number;
   technician_name?: string;
@@ -84,11 +88,58 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
   const [progressReports, setProgressReports] = useState<ProgressReportDetail[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   // Helper function to check if file is video based on URL
   const isVideoFile = (url: string): boolean => {
     const videoExtensions = ['.mp4', '.mov', '.avi', '.mkv', '.webm', '.m4v'];
     return videoExtensions.some(ext => url.toLowerCase().includes(ext));
+  };
+
+  // Calculate progress percentage based on ticket status
+  const getProgressPercentage = (status: string): number => {
+    const statusUpper = status.toUpperCase().replace(/ /g, '_');
+    const progressMap: { [key: string]: number } = {
+      // Database status (English)
+      'NEW': 0,
+      'PENDING': 10,
+      'REJECTED': 0,
+      'VALIDATED': 20,
+      'ASSIGNED': 40,
+      'IN_PROGRESS': 60,
+      'COMPLETED': 100,
+      'CLOSED': 100,
+      // Indonesian status (for compatibility)
+      'BARU': 0,
+      'TERVERIFIKASI': 20,
+      'DITUGASKAN': 40,
+      'DIKERJAKAN': 60,
+      'MENUNGGU_VALIDASI_USER': 80,
+      'MENUNGGU_VALIDASI': 80
+    };
+    return progressMap[statusUpper] || 0;
+  };
+
+  // Get progress color based on percentage
+  const getProgressColor = (percentage: number): string => {
+    if (percentage === 100) return 'bg-green-600';
+    if (percentage >= 60) return 'bg-blue-600';
+    if (percentage >= 40) return 'bg-yellow-500';
+    if (percentage >= 20) return 'bg-orange-500';
+    return 'bg-red-500';
+  };
+
+  // Function to export to PDF
+  const handleExportPDF = async () => {
+    setIsGeneratingPDF(true);
+    try {
+      await generateTicketPDF(ticketId.toString());
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Gagal membuat PDF: ' + (error instanceof Error ? error.message : 'Silakan coba lagi.'));
+    } finally {
+      setIsGeneratingPDF(false);
+    }
   };
 
   useEffect(() => {
@@ -103,6 +154,8 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
       const response = await fetch(`/api/v1/aduans/${ticketId}`);
       if (response.ok) {
         const data = await response.json();
+        console.log('Ticket Info:', data.data); // Debug log
+        console.log('Status from API:', data.data.status); // Debug status
         setTicketInfo(data.data);
       }
     } catch (error) {
@@ -121,6 +174,18 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
         ) || [];
         
         console.log('All progress reports:', sortedReports); // Debug log
+        
+        // Debug log untuk field tertentu
+        sortedReports.forEach((report: ProgressReportDetail) => {
+          console.log(`Report ID ${report.id}:`, {
+            type: report.type,
+            part_name: report.part_name,
+            part_estimated_arrival: report.part_estimated_arrival,
+            estimated_date: report.estimated_date,
+            completed_date: report.completed_date
+          });
+        });
+        
         setProgressReports(sortedReports);
       }
     } catch (error) {
@@ -142,10 +207,17 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
-      case 'open': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'in_progress': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'resolved': return 'bg-green-100 text-green-800 border-green-200';
+      case 'new': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'pending': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'validated': return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+      case 'assigned': return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'in_progress': return 'bg-orange-100 text-orange-800 border-orange-200';
+      case 'completed': return 'bg-green-100 text-green-800 border-green-200';
       case 'closed': return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'rejected': return 'bg-red-100 text-red-800 border-red-200';
+      // Legacy support
+      case 'open': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'resolved': return 'bg-green-100 text-green-800 border-green-200';
       default: return 'bg-gray-100 text-gray-800 border-gray-200';
     }
   };
@@ -192,6 +264,13 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
 
   return (
     <div className="fixed inset-0 bg-gray-50 z-50 overflow-y-auto">
+      {/* Print View Component - Hidden on screen, visible on print */}
+      <TicketPrintView 
+        ticketId={ticketId}
+        ticketInfo={ticketInfo}
+        progressReports={progressReports}
+      />
+      
       <div className="min-h-screen">
         {/* Header menggunakan component yang sudah ada */}
         <Header 
@@ -426,43 +505,26 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
                         <Clock className="h-5 w-5" />
                         Laporan Progress Teknisi
                       </h3>
-                      <p className="text-sm text-gray-600 mt-1">
-                        {progressReports.length > 0 
-                          ? `${progressReports.length} laporan progress` 
-                          : 'Belum ada laporan progress'}
-                      </p>
                     </div>
                     
                     {/* Action Buttons */}
-                    {(currentUserRole === 'technician' || currentUserRole === 'admin') && (
-                      <div className="flex gap-2">
-                        {currentUserRole === 'technician' && (
-                          <button
-                            onClick={() => {/* TODO: Implement update progress */}}
-                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-sm"
-                          >
-                            <Clock className="h-4 w-4" />
-                            Update Progress
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            window.print();
-                          }}
-                          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 shadow-sm"
-                        >
-                          <FileText className="h-4 w-4" />
-                          Cetak Laporan
-                        </button>
-                        <button
-                          onClick={onClose}
-                          className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-2 shadow-sm"
-                        >
-                          <X className="h-4 w-4" />
-                          Tutup
-                        </button>
-                      </div>
-                    )}
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleExportPDF}
+                        disabled={isGeneratingPDF}
+                        className={`px-4 py-2 ${isGeneratingPDF ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'} text-white rounded-lg transition-colors flex items-center gap-2 shadow-sm`}
+                      >
+                        <Download className={`h-4 w-4 ${isGeneratingPDF ? 'animate-bounce' : ''}`} />
+                        {isGeneratingPDF ? 'Membuat PDF...' : 'Export PDF'}
+                      </button>
+                      <button
+                        onClick={onClose}
+                        className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-2 shadow-sm"
+                      >
+                        <X className="h-4 w-4" />
+                        Tutup
+                      </button>
+                    </div>
                   </div>
                 </div>
                 
@@ -528,42 +590,94 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
                               </div>
                             )}
 
-                            {/* Additional Details */}
-                            <div className="grid md:grid-cols-2 gap-4 mb-4">
-                              {report.part_name && (
-                                <div className="flex items-center gap-2 p-3 bg-orange-50 rounded-lg">
-                                  <Package className="h-4 w-4 text-orange-500" />
-                                  <div>
-                                    <span className="text-sm text-gray-600">Part yang dibutuhkan:</span>
-                                    <p className="font-medium">{report.part_name}</p>
-                                  </div>
-                                </div>
-                              )}
+                            {/* Additional Details - Gabung semua info dari berbagai report */}
+                            {(() => {
+                              // Cari data lengkap dari semua report berdasarkan ketersediaan field
+                              const reportWithPartName = progressReports.find(r => r.part_name);
+                              const reportWithPartArrival = progressReports.find(r => r.part_estimated_arrival);
+                              const reportWithEstimation = progressReports.find(r => r.estimated_date);
+                              const reportWithCost = progressReports.find(r => r.cost);
+                              const reportWithCompletedDate = progressReports.find(r => r.completed_date);
                               
-                              {report.estimated_date && (
-                                <div className="flex items-center gap-2 p-3 bg-purple-50 rounded-lg">
-                                  <Calendar className="h-4 w-4 text-purple-500" />
-                                  <div>
-                                    <span className="text-sm text-gray-600">Estimasi selesai:</span>
-                                    <p className="font-medium">
-                                      {new Date(report.estimated_date).toLocaleDateString('id-ID')}
-                                    </p>
-                                  </div>
+                              return (
+                                <div className="grid md:grid-cols-2 gap-4 mb-4">
+                                  {/* Part yang dibutuhkan */}
+                                  {(report.part_name || reportWithPartName?.part_name) && (
+                                    <div className="flex items-center gap-2 p-3 bg-orange-50 rounded-lg">
+                                      <Package className="h-4 w-4 text-orange-500" />
+                                      <div>
+                                        <span className="text-sm text-gray-600">Part yang dibutuhkan:</span>
+                                        <p className="font-medium">{report.part_name || reportWithPartName?.part_name}</p>
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {/* Estimasi kedatangan part */}
+                                  {(report.part_estimated_arrival || reportWithPartArrival?.part_estimated_arrival) && (
+                                    <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg">
+                                      <Calendar className="h-4 w-4 text-blue-500" />
+                                      <div>
+                                        <span className="text-sm text-gray-600">Estimasi kedatangan part:</span>
+                                        <p className="font-medium">
+                                          {new Date(report.part_estimated_arrival || reportWithPartArrival?.part_estimated_arrival || '').toLocaleDateString('id-ID', {
+                                            year: 'numeric',
+                                            month: 'long',
+                                            day: 'numeric'
+                                          })}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {/* Estimasi tanggal selesai */}
+                                  {(report.estimated_date || reportWithEstimation?.estimated_date) && (
+                                    <div className="flex items-center gap-2 p-3 bg-purple-50 rounded-lg">
+                                      <Clock className="h-4 w-4 text-purple-500" />
+                                      <div>
+                                        <span className="text-sm text-gray-600">Estimasi tanggal selesai:</span>
+                                        <p className="font-medium">
+                                          {new Date(report.estimated_date || reportWithEstimation?.estimated_date || '').toLocaleDateString('id-ID', {
+                                            year: 'numeric',
+                                            month: 'long',
+                                            day: 'numeric'
+                                          })}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {/* Estimasi biaya */}
+                                  {(report.cost || reportWithCost?.cost) && (
+                                    <div className="flex items-center gap-2 p-3 bg-green-50 rounded-lg">
+                                      <DollarSign className="h-4 w-4 text-green-500" />
+                                      <div>
+                                        <span className="text-sm text-gray-600">Estimasi biaya:</span>
+                                        <p className="font-medium text-green-600">
+                                          Rp {(report.cost || reportWithCost?.cost || 0).toLocaleString('id-ID')}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  {/* Tanggal selesai aktual (jika Completed) */}
+                                  {(report.completed_date || reportWithCompletedDate?.completed_date) && (
+                                    <div className="flex items-center gap-2 p-3 bg-green-50 rounded-lg">
+                                      <Calendar className="h-4 w-4 text-green-500" />
+                                      <div>
+                                        <span className="text-sm text-gray-600">Tanggal selesai:</span>
+                                        <p className="font-medium">
+                                          {new Date(report.completed_date || reportWithCompletedDate?.completed_date || '').toLocaleDateString('id-ID', {
+                                            year: 'numeric',
+                                            month: 'long',
+                                            day: 'numeric'
+                                          })}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                              
-                              {report.cost && (
-                                <div className="flex items-center gap-2 p-3 bg-green-50 rounded-lg">
-                                  <DollarSign className="h-4 w-4 text-green-500" />
-                                  <div>
-                                    <span className="text-sm text-gray-600">Estimasi biaya:</span>
-                                    <p className="font-medium text-green-600">
-                                      Rp {report.cost.toLocaleString('id-ID')}
-                                    </p>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
+                              );
+                            })()}
 
                             {/* Photo/Video Evidence */}
                             {(report.photo_url || report.photo_path) && (
@@ -631,34 +745,84 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
                       ))}
 
                       {/* Progress Summary */}
-                      {progressReports.length > 0 && (
+                      {progressReports.length > 0 && ticketInfo && (
                         <div className="mt-6 p-4 bg-gray-50 rounded-lg">
                           <h4 className="font-semibold text-gray-900 mb-3">Status Progress Keseluruhan</h4>
                           <div className="space-y-3">
                             <div>
                               <div className="flex justify-between text-sm mb-1">
                                 <span className="text-gray-600">Progress Penyelesaian</span>
-                                <span className="font-medium">65%</span>
+                                <span className="font-medium">{getProgressPercentage(ticketInfo.status)}%</span>
                               </div>
                               <div className="w-full bg-gray-200 rounded-full h-2">
-                                <div className="bg-blue-600 h-2 rounded-full" style={{ width: '65%' }}></div>
+                                <div 
+                                  className={`h-2 rounded-full transition-all duration-500 ${getProgressColor(getProgressPercentage(ticketInfo.status))}`} 
+                                  style={{ width: `${getProgressPercentage(ticketInfo.status)}%` }}
+                                ></div>
                               </div>
                             </div>
                             <div className="text-sm text-gray-600">
-                              <span>Estimasi penyelesaian: </span>
-                              <span className="font-medium">
-                                {progressReports[0]?.estimated_date 
-                                  ? new Date(progressReports[0].estimated_date).toLocaleDateString('id-ID', {
-                                      year: 'numeric',
-                                      month: 'long',
-                                      day: 'numeric',
-                                      hour: '2-digit',
-                                      minute: '2-digit'
-                                    })
-                                  : 'Belum ditentukan'
-                                }
-                              </span>
+                              <span>Status: </span>
+                              <span className="font-medium">{ticketInfo.status.replace(/_/g, ' ')}</span>
                             </div>
+                            {(() => {
+                              const statusLower = ticketInfo.status.toLowerCase();
+                              const isCompleted = statusLower === 'completed' || statusLower === 'closed';
+                              
+                              if (isCompleted) {
+                                // Jika Completed, cari tanggal selesai aktual
+                                const completedReport = progressReports.find(r => 
+                                  r.status?.toLowerCase() === 'completed' && r.completed_date
+                                );
+                                if (completedReport?.completed_date) {
+                                  return (
+                                    <div className="text-sm text-gray-600">
+                                      <span>Tanggal selesai: </span>
+                                      <span className="font-medium">
+                                        {new Date(completedReport.completed_date).toLocaleDateString('id-ID', {
+                                          year: 'numeric',
+                                          month: 'long',
+                                          day: 'numeric'
+                                        })}
+                                      </span>
+                                    </div>
+                                  );
+                                }
+                              }
+                              
+                              // Jika belum selesai, tampilkan estimasi yang ada
+                              const reportWithPartArrival = progressReports.find(r => r.part_estimated_arrival);
+                              const reportWithEstimation = progressReports.find(r => r.estimated_date);
+                              
+                              return (
+                                <>
+                                  {reportWithPartArrival?.part_estimated_arrival && (
+                                    <div className="text-sm text-gray-600">
+                                      <span>Estimasi kedatangan part: </span>
+                                      <span className="font-medium">
+                                        {new Date(reportWithPartArrival.part_estimated_arrival).toLocaleDateString('id-ID', {
+                                          year: 'numeric',
+                                          month: 'long',
+                                          day: 'numeric'
+                                        })}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {reportWithEstimation?.estimated_date && (
+                                    <div className="text-sm text-gray-600">
+                                      <span>Estimasi tanggal selesai: </span>
+                                      <span className="font-medium">
+                                        {new Date(reportWithEstimation.estimated_date).toLocaleDateString('id-ID', {
+                                          year: 'numeric',
+                                          month: 'long',
+                                          day: 'numeric'
+                                        })}
+                                      </span>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
                       )}

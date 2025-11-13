@@ -32,7 +32,7 @@ class TechnicianSeeder extends Seeder
                 'unit_id' => $itUnit->unit_id,
                 'specialties' => ['Hardware Team'],
                 'is_online' => true,
-                'max_concurrent_tickets' => 8,
+                'max_concurrent_tickets' => 10,
             ],
             [
                 'nip_nrp' => '88776655',
@@ -44,7 +44,7 @@ class TechnicianSeeder extends Seeder
                 'unit_id' => null,
                 'specialties' => ['Network Team'],
                 'is_online' => true,
-                'max_concurrent_tickets' => 6,
+                'max_concurrent_tickets' => 10,
             ],
             [
                 'nip_nrp' => '77665544',
@@ -68,7 +68,7 @@ class TechnicianSeeder extends Seeder
                 'unit_id' => null,
                 'specialties' => ['IT Support Team'],
                 'is_online' => false,
-                'max_concurrent_tickets' => 5,
+                'max_concurrent_tickets' => 10,
             ],
             [
                 'nip_nrp' => '55443322',
@@ -80,7 +80,7 @@ class TechnicianSeeder extends Seeder
                 'unit_id' => null,
                 'specialties' => ['Hardware Team'],
                 'is_online' => true,
-                'max_concurrent_tickets' => 7,
+                'max_concurrent_tickets' => 10,
             ],
             [
                 'nip_nrp' => '44332211',
@@ -92,7 +92,7 @@ class TechnicianSeeder extends Seeder
                 'unit_id' => null,
                 'specialties' => ['Network Team'],
                 'is_online' => true,
-                'max_concurrent_tickets' => 6,
+                'max_concurrent_tickets' => 10,
             ],
         ];
 

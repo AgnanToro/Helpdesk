@@ -13,7 +13,10 @@ export function AddUserModal({ addUser, onClose }: AddUserModalProps) {
       onSubmit={e => {
         e.preventDefault();
         if (form.name && form.nrp && form.unit) {
-          addUser(form);
+          addUser({
+            ...form,
+            email: `${form.nrp}@polda.com` // Generate email from NRP
+          });
           setForm({ name: '', nrp: '', unit: '', role: 'user' });
           onClose && onClose();
         }

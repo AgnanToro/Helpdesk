@@ -93,8 +93,8 @@ class UserController extends Controller
                 'unit_id' => $request->unit_id,
                 'role' => $request->role,
                 'specialist_team_id' => $request->specialist_team_id,
-                'max_concurrent_tickets' => $request->max_concurrent_tickets ?? 5,
-                'is_online' => false,
+                'max_concurrent_tickets' => $request->max_concurrent_tickets ?? 10,
+                'is_online' => true, // Default online for new users
             ]);
 
             // Load relationships for response
@@ -214,7 +214,7 @@ class UserController extends Controller
                 'unit_id' => $request->unit_id,
                 'role' => $request->role,
                 'specialist_team_id' => $request->specialist_team_id,
-                'max_concurrent_tickets' => $request->max_concurrent_tickets ?? 5,
+                'max_concurrent_tickets' => $request->max_concurrent_tickets ?? 10, // Default 10 untuk teknisi
             ];
 
             // Only update password if provided
@@ -256,6 +256,43 @@ class UserController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Error updating user: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Toggle technician online status
+     */
+    public function toggleOnlineStatus(Request $request, string $id)
+    {
+        try {
+            $user = User::findOrFail($id);
+            
+            // Only allow for technicians
+            if ($user->role !== 'technician') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Only technicians can have online status'
+                ], 422);
+            }
+
+            // Toggle the status
+            $user->is_online = !$user->is_online;
+            $user->save();
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'user_id' => $user->user_id,
+                    'name' => $user->nama_lengkap,
+                    'is_online' => $user->is_online
+                ],
+                'message' => 'Online status updated to ' . ($user->is_online ? 'Online' : 'Offline')
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error toggling online status: ' . $e->getMessage()
             ], 500);
         }
     }

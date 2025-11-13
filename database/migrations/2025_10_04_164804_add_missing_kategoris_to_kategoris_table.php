@@ -26,10 +26,7 @@ return new class extends Migration
                 'nama_kategori' => 'Security',
                 'deskripsi' => 'Masalah terkait keamanan sistem',
             ],
-            [
-                'nama_kategori' => 'Other',
-                'deskripsi' => 'Masalah lainnya yang tidak termasuk kategori diatas',
-            ],
+           
         ]);
     }
 

@@ -37,6 +37,7 @@ class HelpdeskSeeder extends Seeder
             ['nama_kategori' => 'Network', 'deskripsi' => 'Masalah jaringan dan konektivitas'],
             ['nama_kategori' => 'Printer', 'deskripsi' => 'Masalah printer dan percetakan'],
             ['nama_kategori' => 'Email', 'deskripsi' => 'Masalah email dan komunikasi'],
+            ['nama_kategori' => 'Other', 'deskripsi' => 'Masalah lainnya yang tidak termasuk kategori diatas'],
         ];
 
         foreach ($kategoris as $kategori) {
@@ -54,15 +55,7 @@ class HelpdeskSeeder extends Seeder
                 'role' => 'admin',
                 'unit_id' => 1, // TIK
             ],*/
-            [
-                'nip_nrp' => '11223344',
-                'nama_lengkap' => 'Bripka Dwi',
-                'email' => 'operator@polda.go.id',
-                'password' => Hash::make('password'),
-                'no_telp' => '081234567890',
-                'role' => 'technician',
-                'unit_id' => 4, // IT Support
-            ],
+          
             [
                 'nip_nrp' => '12345678',
                 'nama_lengkap' => 'AKP Budi Santoso',
@@ -71,6 +64,8 @@ class HelpdeskSeeder extends Seeder
                 'no_telp' => '081345678901',
                 'role' => 'pelapor',
                 'unit_id' => 2, // Reskrim
+                'is_online' => null,
+                'max_concurrent_tickets' => null, // Pelapor tidak perlu concurrent tickets
             ],
             [
                 'nip_nrp' => '55667788',
@@ -80,6 +75,8 @@ class HelpdeskSeeder extends Seeder
                 'no_telp' => '081456789012',
                 'role' => 'pelapor',
                 'unit_id' => 3, // Administrasi
+                'is_online' => null,
+                'max_concurrent_tickets' => null, // Pelapor tidak perlu concurrent tickets
             ],
         ];
 
@@ -99,16 +96,7 @@ class HelpdeskSeeder extends Seeder
                 'prioritas' => 'High',
                 'last_update' => Carbon::now()->subDays(1),
             ],
-            [
-                'user_id' => 4, // Brigadir Sari Dewi
-                'kategori_id' => 4, // Printer
-                'judul' => 'Printer Canon di Ruang Admin Rusak',
-                'deskripsi' => 'Printer tidak bisa mencetak dokumen, indikator error menyala merah',
-                'tanggal_lapor' => Carbon::now()->subDays(1),
-                'status' => 'New',
-                'prioritas' => 'Medium',
-                'last_update' => Carbon::now()->subDays(1),
-            ],
+        
             [
                 'user_id' => 3, // AKP Budi Santoso
                 'kategori_id' => 2, // Software
