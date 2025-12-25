@@ -54,10 +54,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
   );
 
   const statCards = [
-    { title: 'Total Tickets', value: stats.total, icon: FileText, color: 'bg-blue-500' },
-    { title: 'Open', value: stats.open, icon: Clock, color: 'bg-yellow-500' },
-    { title: 'In Progress', value: stats.inProgress, icon: AlertTriangle, color: 'bg-orange-500' },
-    { title: 'Resolved', value: stats.resolved, icon: CheckCircle, color: 'bg-green-500' }
+    { title: 'Total Tiket', value: stats.total, icon: FileText, color: 'bg-blue-500' },
+    { title: 'Laporan Baru', value: stats.open, icon: Clock, color: 'bg-yellow-500' },
+    { title: 'Sedang dikerjakan', value: stats.inProgress, icon: AlertTriangle, color: 'bg-orange-500' },
+    { title: 'Selesai', value: stats.resolved, icon: CheckCircle, color: 'bg-green-500' }
   ];
 
   const getPriorityColor = (priority: string) => {
