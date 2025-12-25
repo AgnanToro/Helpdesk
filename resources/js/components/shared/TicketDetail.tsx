@@ -498,31 +498,32 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
 
               {/* Progress Reports */}
               <div className="bg-white rounded-lg shadow-lg">
-                <div className="p-6 border-b border-gray-200">
-                  <div className="flex items-center justify-between">
+                <div className="p-4 sm:p-6 border-b border-gray-200">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                      <h3 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
-                        <Clock className="h-5 w-5" />
-                        Laporan Progress Teknisi
+                      <h3 className="text-lg sm:text-xl font-semibold text-gray-900 flex items-center gap-2">
+                        <Clock className="h-5 w-5 flex-shrink-0" />
+                        <span className="truncate">Laporan Progress Teknisi</span>
                       </h3>
                     </div>
                     
                     {/* Action Buttons */}
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 w-full sm:w-auto">
                       <button
                         onClick={handleExportPDF}
                         disabled={isGeneratingPDF}
-                        className={`px-4 py-2 ${isGeneratingPDF ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'} text-white rounded-lg transition-colors flex items-center gap-2 shadow-sm`}
+                        className={`flex-1 sm:flex-initial px-3 sm:px-4 py-2 ${isGeneratingPDF ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'} text-white rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm text-sm whitespace-nowrap`}
                       >
-                        <Download className={`h-4 w-4 ${isGeneratingPDF ? 'animate-bounce' : ''}`} />
-                        {isGeneratingPDF ? 'Membuat PDF...' : 'Export PDF'}
+                        <Download className={`h-4 w-4 flex-shrink-0 ${isGeneratingPDF ? 'animate-bounce' : ''}`} />
+                        <span className="hidden sm:inline">{isGeneratingPDF ? 'Membuat PDF...' : 'Export PDF'}</span>
+                        <span className="sm:hidden">PDF</span>
                       </button>
                       <button
                         onClick={onClose}
-                        className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-2 shadow-sm"
+                        className="flex-1 sm:flex-initial px-3 sm:px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center gap-2 shadow-sm text-sm whitespace-nowrap"
                       >
-                        <X className="h-4 w-4" />
-                        Tutup
+                        <X className="h-4 w-4 flex-shrink-0" />
+                        <span>Tutup</span>
                       </button>
                     </div>
                   </div>
@@ -538,24 +539,24 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
                   ) : (
                     <div className="space-y-4">
                       {progressReports.map((report, index) => (
-                        <div key={report.id} className="border-l-4 border-blue-500 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
-                          <div className="p-6">
+                        <div key={report.id} className="border-l-4 border-blue-500 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden">
+                          <div className="p-4 sm:p-6">
                             {/* Header */}
-                            <div className="flex items-start justify-between mb-4">
-                              <div className="flex items-center gap-3">
-                                <div className={`p-2 rounded-full ${getTypeColor(report.type)}`}>
+                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+                              <div className="flex items-start gap-3 min-w-0 flex-1">
+                                <div className={`p-2 rounded-full flex-shrink-0 ${getTypeColor(report.type)}`}>
                                   {getTypeIcon(report.type)}
                                 </div>
-                                <div>
-                                  <h4 className="font-semibold text-gray-900 text-lg">
-                                    {getTypeLabel(report.type)}
+                                <div className="min-w-0 flex-1">
+                                  <h4 className="font-semibold text-gray-900 text-base sm:text-lg flex flex-wrap items-center gap-2">
+                                    <span className="truncate">{getTypeLabel(report.type)}</span>
                                     {index === 0 && (
-                                      <span className="ml-2 px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">
+                                      <span className="flex-shrink-0 px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full whitespace-nowrap">
                                         Terbaru
                                       </span>
                                     )}
                                   </h4>
-                                  <p className="text-sm text-gray-500">
+                                  <p className="text-xs sm:text-sm text-gray-500 mt-1">
                                     {new Date(report.created_at).toLocaleDateString('id-ID', {
                                       year: 'numeric',
                                       month: 'long',
@@ -570,19 +571,19 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
 
                             {/* Description */}
                             <div className="mb-4">
-                              <p className="text-gray-700 leading-relaxed">{report.description}</p>
+                              <p className="text-sm sm:text-base text-gray-700 leading-relaxed break-words">{report.description}</p>
                             </div>
 
                             {/* Technician Info */}
                             {report.technician_name && (
-                              <div className="mb-4 p-3 bg-blue-50 rounded-lg">
-                                <div className="flex items-center gap-2">
-                                  <User className="h-4 w-4 text-blue-600" />
-                                  <span className="text-sm font-medium text-blue-900">
+                              <div className="mb-4 p-3 bg-blue-50 rounded-lg overflow-hidden">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <User className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                  <span className="text-sm font-medium text-blue-900 truncate">
                                     Teknisi: {report.technician_name}
                                   </span>
                                   {report.technician_nrp && (
-                                    <span className="text-sm text-blue-700">
+                                    <span className="text-sm text-blue-700 whitespace-nowrap">
                                       (NRP: {report.technician_nrp})
                                     </span>
                                   )}
@@ -600,25 +601,25 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
                               const reportWithCompletedDate = progressReports.find(r => r.completed_date);
                               
                               return (
-                                <div className="grid md:grid-cols-2 gap-4 mb-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                                   {/* Part yang dibutuhkan */}
                                   {(report.part_name || reportWithPartName?.part_name) && (
-                                    <div className="flex items-center gap-2 p-3 bg-orange-50 rounded-lg">
-                                      <Package className="h-4 w-4 text-orange-500" />
-                                      <div>
-                                        <span className="text-sm text-gray-600">Part yang dibutuhkan:</span>
-                                        <p className="font-medium">{report.part_name || reportWithPartName?.part_name}</p>
+                                    <div className="flex items-start gap-2 p-3 bg-orange-50 rounded-lg overflow-hidden">
+                                      <Package className="h-4 w-4 text-orange-500 flex-shrink-0 mt-0.5" />
+                                      <div className="min-w-0 flex-1">
+                                        <span className="text-xs sm:text-sm text-gray-600 block">Part yang dibutuhkan:</span>
+                                        <p className="font-medium text-sm sm:text-base break-words">{report.part_name || reportWithPartName?.part_name}</p>
                                       </div>
                                     </div>
                                   )}
                                   
                                   {/* Estimasi kedatangan part */}
                                   {(report.part_estimated_arrival || reportWithPartArrival?.part_estimated_arrival) && (
-                                    <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg">
-                                      <Calendar className="h-4 w-4 text-blue-500" />
-                                      <div>
-                                        <span className="text-sm text-gray-600">Estimasi kedatangan part:</span>
-                                        <p className="font-medium">
+                                    <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-lg overflow-hidden">
+                                      <Calendar className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5" />
+                                      <div className="min-w-0 flex-1">
+                                        <span className="text-xs sm:text-sm text-gray-600 block">Estimasi kedatangan part:</span>
+                                        <p className="font-medium text-sm sm:text-base">
                                           {new Date(report.part_estimated_arrival || reportWithPartArrival?.part_estimated_arrival || '').toLocaleDateString('id-ID', {
                                             year: 'numeric',
                                             month: 'long',
@@ -631,11 +632,11 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
                                   
                                   {/* Estimasi tanggal selesai */}
                                   {(report.estimated_date || reportWithEstimation?.estimated_date) && (
-                                    <div className="flex items-center gap-2 p-3 bg-purple-50 rounded-lg">
-                                      <Clock className="h-4 w-4 text-purple-500" />
-                                      <div>
-                                        <span className="text-sm text-gray-600">Estimasi tanggal selesai:</span>
-                                        <p className="font-medium">
+                                    <div className="flex items-start gap-2 p-3 bg-purple-50 rounded-lg overflow-hidden">
+                                      <Clock className="h-4 w-4 text-purple-500 flex-shrink-0 mt-0.5" />
+                                      <div className="min-w-0 flex-1">
+                                        <span className="text-xs sm:text-sm text-gray-600 block">Estimasi tanggal selesai:</span>
+                                        <p className="font-medium text-sm sm:text-base">
                                           {new Date(report.estimated_date || reportWithEstimation?.estimated_date || '').toLocaleDateString('id-ID', {
                                             year: 'numeric',
                                             month: 'long',
@@ -648,11 +649,11 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
                                   
                                   {/* Estimasi biaya */}
                                   {(report.cost || reportWithCost?.cost) && (
-                                    <div className="flex items-center gap-2 p-3 bg-green-50 rounded-lg">
-                                      <DollarSign className="h-4 w-4 text-green-500" />
-                                      <div>
-                                        <span className="text-sm text-gray-600">Estimasi biaya:</span>
-                                        <p className="font-medium text-green-600">
+                                    <div className="flex items-start gap-2 p-3 bg-green-50 rounded-lg overflow-hidden">
+                                      <DollarSign className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                                      <div className="min-w-0 flex-1">
+                                        <span className="text-xs sm:text-sm text-gray-600 block">Estimasi biaya:</span>
+                                        <p className="font-medium text-green-600 text-sm sm:text-base break-all">
                                           Rp {(report.cost || reportWithCost?.cost || 0).toLocaleString('id-ID')}
                                         </p>
                                       </div>
@@ -661,11 +662,11 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
                                   
                                   {/* Tanggal selesai aktual (jika Completed) */}
                                   {(report.completed_date || reportWithCompletedDate?.completed_date) && (
-                                    <div className="flex items-center gap-2 p-3 bg-green-50 rounded-lg">
-                                      <Calendar className="h-4 w-4 text-green-500" />
-                                      <div>
-                                        <span className="text-sm text-gray-600">Tanggal selesai:</span>
-                                        <p className="font-medium">
+                                    <div className="flex items-start gap-2 p-3 bg-green-50 rounded-lg overflow-hidden">
+                                      <Calendar className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                                      <div className="min-w-0 flex-1">
+                                        <span className="text-xs sm:text-sm text-gray-600 block">Tanggal selesai:</span>
+                                        <p className="font-medium text-sm sm:text-base">
                                           {new Date(report.completed_date || reportWithCompletedDate?.completed_date || '').toLocaleDateString('id-ID', {
                                             year: 'numeric',
                                             month: 'long',

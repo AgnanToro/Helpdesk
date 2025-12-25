@@ -178,23 +178,23 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
                     {paginatedUrgentTickets.map(ticket => (
                       <div 
                         key={ticket.id}
-                        className="w-full text-left p-4 rounded-lg border-2 border-red-300 bg-red-50 hover:bg-red-100 transition-colors flex flex-col h-[140px]"
+                        className="w-full text-left p-3 sm:p-4 rounded-lg border-2 border-red-300 bg-red-50 hover:bg-red-100 transition-colors flex flex-col min-h-[120px]"
                       >
-                        <div className="flex items-start justify-between mb-2">
-                          <h3 className="font-bold text-red-900 flex items-center gap-2">
-                            <AlertCircle className="h-4 w-4 text-red-600" />
-                            {ticket.title}
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-2">
+                          <h3 className="font-bold text-red-900 flex items-center gap-2 text-sm sm:text-base break-words pr-2">
+                            <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
+                            <span className="break-words">{ticket.title}</span>
                           </h3>
-                          <span className="px-2 py-1 text-xs font-bold rounded-full bg-red-600 text-white">
+                          <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-red-600 text-white whitespace-nowrap self-start">
                             URGENT
                           </span>
                         </div>
-                        <p className="text-sm text-red-800 mb-2 flex-1 overflow-hidden">{ticket.description.substring(0, 80)}...</p>
-                        <div className="flex items-center justify-between mt-auto">
-                          <p className="text-xs text-red-700 truncate">
+                        <p className="text-xs sm:text-sm text-red-800 mb-2 flex-1 line-clamp-2 break-words">{ticket.description.substring(0, 80)}...</p>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-auto">
+                          <p className="text-xs text-red-700 truncate" title={`${ticket.unit} • ${new Date(ticket.createdAt).toLocaleDateString('id-ID')}`}>
                             📍 {ticket.unit} • 📅 {new Date(ticket.createdAt).toLocaleDateString('id-ID')}
                           </p>
-                          <span className="text-xs font-medium text-red-900 bg-red-200 px-2 py-1 rounded">
+                          <span className="text-xs font-medium text-red-900 bg-red-200 px-2 py-1 rounded whitespace-nowrap self-start">
                             {ticket.status.replace('_', ' ').toUpperCase()}
                           </span>
                         </div>
@@ -248,26 +248,26 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
                 {user.role !== 'admin' && (
                   <Link
                     to="/tickets/submit"
-                    className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
+                    className="block w-full text-left p-3 sm:p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
                   >
-                    <h3 className="font-medium text-gray-900">Submit New Ticket</h3>
-                    <p className="text-sm text-gray-600">Laporkan masalah atau request layanan TIK</p>
+                    <h3 className="font-medium text-gray-900 text-sm sm:text-base">Submit New Ticket</h3>
+                    <p className="text-xs sm:text-sm text-gray-600 mt-1">Laporkan masalah atau request layanan TIK</p>
                   </Link>
                 )}
                 <Link
                   to="/tickets"
-                  className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
+                  className="block w-full text-left p-3 sm:p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
                 >
-                  <h3 className="font-medium text-gray-900">View My Tickets</h3>
-                  <p className="text-sm text-gray-600">Lihat status dan history ticket Anda</p>
+                  <h3 className="font-medium text-gray-900 text-sm sm:text-base">View My Tickets</h3>
+                  <p className="text-xs sm:text-sm text-gray-600 mt-1">Lihat status dan history ticket Anda</p>
                 </Link>
                 {user.role === 'admin' && (
                   <Link
                     to="/admin"
-                    className="block w-full text-left p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
+                    className="block w-full text-left p-3 sm:p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
                   >
-                    <h3 className="font-medium text-gray-900">Admin Panel</h3>
-                    <p className="text-sm text-gray-600">Kelola semua ticket dan analitik sistem</p>
+                    <h3 className="font-medium text-gray-900 text-sm sm:text-base">Admin Panel</h3>
+                    <p className="text-xs sm:text-sm text-gray-600 mt-1">Kelola semua ticket dan analitik sistem</p>
                   </Link>
                 )}
               </div>
@@ -288,20 +288,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
             {recentTickets.length > 0 ? (
               <>
                 {paginatedAssignedTickets.map(ticket => (
-                  <div key={ticket.id} className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-colors flex flex-col h-[140px]">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-medium text-gray-900 truncate">{ticket.title}</h3>
-                      <div className="flex space-x-2 ml-4">
-                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getPriorityColor(ticket.priority)}`}>
+                  <div key={ticket.id} className="border border-gray-200 rounded-lg p-3 sm:p-4 hover:border-gray-300 transition-colors flex flex-col min-h-[120px]">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 mb-2">
+                      <h3 className="font-medium text-gray-900 text-sm sm:text-base break-words pr-2">{ticket.title}</h3>
+                      <div className="flex flex-wrap gap-1.5 flex-shrink-0">
+                        <span className={`px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap ${getPriorityColor(ticket.priority)}`}>
                           {ticket.priority.toUpperCase()}
                         </span>
-                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(ticket.status)}`}>
+                        <span className={`px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap ${getStatusColor(ticket.status)}`}>
                           {ticket.status.replace('_', ' ').toUpperCase()}
                         </span>
                       </div>
                     </div>
-                    <p className="text-sm text-gray-600 mb-2 flex-1 overflow-hidden">{ticket.description.substring(0, 80)}...</p>
-                    <div className="text-xs text-gray-500 mt-auto truncate">
+                    <p className="text-xs sm:text-sm text-gray-600 mb-2 flex-1 line-clamp-2 break-words">{ticket.description.substring(0, 80)}...</p>
+                    <div className="text-xs text-gray-500 mt-auto truncate" title={`${ticket.unit} • ${new Date(ticket.createdAt).toLocaleDateString('id-ID')}`}>
                       {ticket.unit} • {new Date(ticket.createdAt).toLocaleDateString('id-ID')}
                     </div>
                   </div>
