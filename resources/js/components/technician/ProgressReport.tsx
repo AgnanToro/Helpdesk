@@ -313,7 +313,7 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
           }`}
         >
           <CheckCircle className="h-5 w-5" />
-          <span className="text-sm font-medium">Update Status</span>
+          <span className="text-sm font-medium">Perbarui Status</span>
         </button>
 
         <button
@@ -337,7 +337,7 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
           }`}
         >
           <Package className="h-5 w-5" />
-          <span className="text-sm font-medium">Order Part</span>
+          <span className="text-sm font-medium">Pemesanan Barang</span>
         </button>
 
         <button
@@ -349,7 +349,7 @@ export const ProgressReport: React.FC<ProgressReportProps> = ({
           }`}
         >
           <Clock className="h-5 w-5" />
-          <span className="text-sm font-medium">Estimasi Waktu</span>
+          <span className="text-sm font-medium">Estimasi Selesai</span>
         </button>
       </div>
 

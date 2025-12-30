@@ -14,6 +14,21 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
   const [assignedPage, setAssignedPage] = useState(1);
   const itemsPerPage = 5;
 
+  // Helper function to get Indonesian status labels
+  const getStatusLabel = (status: string): string => {
+    const statusMap: Record<string, string> = {
+      'new': 'BARU',
+      'pending': 'MENUNGGU',
+      'validated': 'TERVERIFIKASI',
+      'assigned': 'DITUGASKAN',
+      'in_progress': 'DIKERJAKAN',
+      'completed': 'MENUNGGU VALIDASI',
+      'closed': 'DITUTUP',
+      'rejected': 'DITOLAK'
+    };
+    return statusMap[status.toLowerCase()] || status.toUpperCase();
+  };
+
   // For admin: show all tickets
   // For technician: tickets already filtered by backend to show only assigned ones
   // For regular user: tickets already filtered by backend to show only their submissions
@@ -83,30 +98,29 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-xl p-8">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">
+      <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-xl p-6 sm:p-8">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
+          <div className="flex-1">
+            <h1 className="text-2xl sm:text-3xl font-bold mb-2 break-words">
               Selamat Datang, {user.name}
             </h1>
-            <p className="text-blue-100 text-lg">
+            <p className="text-blue-100 text-base sm:text-lg mb-1">
               {user.role === 'admin' 
                 ? 'Administrator Sistem' 
                 : user.role === 'technician'
                 ? 'Pengguna Sistem | IT Support Team'
                 : 'Pengguna Sistem'} {user.role !== 'technician' && `| ${user.unit}`}
             </p>
-            <p className="text-blue-200 mt-2">
+            <p className="text-blue-200 text-sm sm:text-base leading-relaxed">
               Kelola dan pantau layanan TIK dengan mudah melalui sistem helpdesk terintegrasi
             </p>
           </div>
           {user.role !== 'admin' && user.role !== 'technician' && (
             <Link
               to="/tickets/submit"
-              className="bg-yellow-400 text-blue-900 px-6 py-3 rounded-lg font-semibold hover:bg-yellow-300 transition-colors flex items-center space-x-2 shadow-lg"
+              className="w-full sm:w-auto bg-yellow-400 hover:bg-yellow-500 text-blue-900 font-bold py-3 px-6 rounded-lg transition-all shadow-lg text-center whitespace-nowrap flex-shrink-0"
             >
-              <Plus className="h-5 w-5" />
-              <span>Submit Ticket Baru</span>
+              Submit Ticket Baru
             </Link>
           )}
         </div>
@@ -279,10 +293,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
   <div className="bg-white rounded-xl shadow-lg p-6 flex flex-col min-h-[560px]">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">
             {user.role === 'admin' 
-              ? 'Recent All Tickets' 
+              ? 'Tiket Terbaru' 
               : user.role === 'technician'
-              ? 'My Assigned Tickets'
-              : 'My Recent Tickets'}
+              ? 'Tiket Saya'
+              : 'Tiket Saya'}
           </h2>
           <div className="space-y-3 flex-1">
             {recentTickets.length > 0 ? (
@@ -296,7 +310,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, tickets }) => {
                           {ticket.priority.toUpperCase()}
                         </span>
                         <span className={`px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap ${getStatusColor(ticket.status)}`}>
-                          {ticket.status.replace('_', ' ').toUpperCase()}
+                          {getStatusLabel(ticket.status)}
                         </span>
                       </div>
                     </div>

@@ -68,7 +68,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTicketDetail, setSelectedTicketDetail] = useState<number | null>(null);
   const [currentTicketPage, setCurrentTicketPage] = useState(1);
-  const [ticketItemsPerPage] = useState(10);
+  const [ticketItemsPerPage] = useState(5);
   const [currentTechnicianPage, setCurrentTechnicianPage] = useState(1);
   const [technicianItemsPerPage] = useState(10);
 
@@ -669,29 +669,29 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
 
             {/* Pagination for Tickets */}
             {filteredTickets.length > ticketItemsPerPage && (
-              <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6 mt-4">
+              <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6 mt-4 rounded-b-lg">
                 <div className="flex-1 flex justify-between sm:hidden">
                   <button
                     onClick={() => handleTicketPageChange(currentTicketPage - 1)}
                     disabled={currentTicketPage === 1}
                     className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Previous
+                    Sebelumnya
                   </button>
                   <button
                     onClick={() => handleTicketPageChange(currentTicketPage + 1)}
                     disabled={currentTicketPage === totalTicketPages}
                     className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Next
+                    Berikutnya
                   </button>
                 </div>
                 <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
                   <div>
                     <p className="text-sm text-gray-700">
-                      Showing <span className="font-medium">{indexOfFirstTicket + 1}</span> to{' '}
-                      <span className="font-medium">{Math.min(indexOfLastTicket, filteredTickets.length)}</span> of{' '}
-                      <span className="font-medium">{filteredTickets.length}</span> tickets
+                      Menampilkan <span className="font-medium">{indexOfFirstTicket + 1}</span> sampai{' '}
+                      <span className="font-medium">{Math.min(indexOfLastTicket, filteredTickets.length)}</span> dari{' '}
+                      <span className="font-medium">{filteredTickets.length}</span> tiket
                     </p>
                   </div>
                   <div>
@@ -701,7 +701,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                         disabled={currentTicketPage === 1}
                         className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        Previous
+                        Sebelumnya
                       </button>
                       {Array.from({ length: totalTicketPages }, (_, i) => i + 1).map((page) => (
                         <button
@@ -721,7 +721,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                         disabled={currentTicketPage === totalTicketPages}
                         className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        Next
+                        Berikutnya
                       </button>
                     </nav>
                   </div>
@@ -1034,7 +1034,7 @@ export const AdminDispatcher: React.FC<AdminDispatcherProps> = ({ user, onLogout
                   {/* Dispatch Notes */}
                   <div className="mb-6">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Dispatch Notes (Optional)
+                      Catatan (Opsional)
                     </label>
                     <textarea
                       value={dispatchNotes}

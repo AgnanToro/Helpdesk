@@ -61,4 +61,3 @@ Login aplikasi menggunakan NRP (nip_nrp) + password.
 - Proyek ini menggunakan Laravel Sanctum (lihat `composer.json`), bukan Passport.
 - Anda TIDAK perlu menjalankan `php artisan passport:client --personal` untuk aplikasi ini.
 - Jika benar-benar ingin memakai Passport, perlu instalasi dan konfigurasi tambahan (di luar scope repo ini).
-

@@ -325,9 +325,9 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onL
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
         <div className="mb-8">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">User Management</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Kelola Pengguna</h1>
               <p className="text-gray-600 mt-2">Kelola semua pengguna sistem</p>
             </div>
             <button
@@ -336,62 +336,62 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onL
                 console.log('Tambah User button clicked');
                 openCreateModal();
               }}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+              className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
             >
               <UserPlus className="h-5 w-5" />
-              Tambah User
+              <span>Tambah User</span>
             </button>
           </div>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center">
-              <Users className="h-8 w-8 text-gray-600" />
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Users</p>
-                <p className="text-2xl font-bold text-gray-900">{users.length}</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+          <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <Users className="h-6 w-6 sm:h-8 sm:w-8 text-gray-600" />
+              <div>
+                <p className="text-xs sm:text-sm font-medium text-gray-600">Total Users</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900">{users.length}</p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center">
-              <div className="h-8 w-8 bg-red-100 rounded-full flex items-center justify-center">
-                <div className="h-4 w-4 bg-red-600 rounded-full"></div>
+          <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="h-6 w-6 sm:h-8 sm:w-8 bg-red-100 rounded-full flex items-center justify-center">
+                <div className="h-3 w-3 sm:h-4 sm:w-4 bg-red-600 rounded-full"></div>
               </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Admin</p>
-                <p className="text-2xl font-bold text-gray-900">
+              <div>
+                <p className="text-xs sm:text-sm font-medium text-gray-600">Admin</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900">
                   {users.filter(u => u.role === 'admin').length}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center">
-              <div className="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center">
-                <div className="h-4 w-4 bg-blue-600 rounded-full"></div>
+          <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="h-6 w-6 sm:h-8 sm:w-8 bg-blue-100 rounded-full flex items-center justify-center">
+                <div className="h-3 w-3 sm:h-4 sm:w-4 bg-blue-600 rounded-full"></div>
               </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Technician</p>
-                <p className="text-2xl font-bold text-gray-900">
+              <div>
+                <p className="text-xs sm:text-sm font-medium text-gray-600">Technician</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900">
                   {users.filter(u => u.role === 'technician').length}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="flex items-center">
-              <div className="h-8 w-8 bg-green-100 rounded-full flex items-center justify-center">
-                <div className="h-4 w-4 bg-green-600 rounded-full"></div>
+          <div className="bg-white rounded-lg shadow p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="h-6 w-6 sm:h-8 sm:w-8 bg-green-100 rounded-full flex items-center justify-center">
+                <div className="h-3 w-3 sm:h-4 sm:w-4 bg-green-600 rounded-full"></div>
               </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Pelapor</p>
-                <p className="text-2xl font-bold text-gray-900">
+              <div>
+                <p className="text-xs sm:text-sm font-medium text-gray-600">Pelapor</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900">
                   {users.filter(u => u.role === 'pelapor').length}
                 </p>
               </div>
@@ -428,9 +428,10 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onL
           </div>
         </div>
 
-        {/* Users Table */}
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="overflow-x-auto">
+        {/* Users Table - Desktop & Mobile Responsive */}
+        <div className="bg-white rounded-lg shadow">
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
@@ -469,8 +470,10 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onL
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{user.email}</div>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-900 max-w-xs truncate" title={user.email}>
+                        {user.email}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900">{user.unit}</div>
@@ -521,6 +524,83 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onL
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="md:hidden divide-y divide-gray-200">
+            {filteredUsers.map((user) => (
+              <div key={user.id} className="p-4 hover:bg-gray-50">
+                <div className="flex items-start gap-3 mb-3">
+                  <div className="flex-shrink-0 h-12 w-12">
+                    <div className="h-12 w-12 rounded-full bg-gray-300 flex items-center justify-center">
+                      <span className="text-lg font-medium text-gray-700">
+                        {user.name.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <h3 className="text-base font-semibold text-gray-900 break-words">
+                        {user.name}
+                      </h3>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium border whitespace-nowrap ${getRoleColor(user.role)}`}>
+                        {getRoleLabel(user.role)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-500 mb-1">ID: {user.id}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2 mb-3">
+                  <div className="flex items-start gap-2">
+                    <span className="text-xs font-medium text-gray-500 w-16 flex-shrink-0">EMAIL</span>
+                    <span className="text-sm text-gray-900 break-all flex-1" title={user.email}>
+                      {user.email}
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <span className="text-xs font-medium text-gray-500 w-16 flex-shrink-0">UNIT</span>
+                    <span className="text-sm text-gray-900 break-words flex-1">
+                      {user.unit}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-3 border-t border-gray-100">
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openViewModal(user);
+                    }}
+                    className="flex-1 px-3 py-2 text-sm bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Eye className="h-4 w-4" />
+                    <span>Detail</span>
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openEditModal(user);
+                    }}
+                    className="flex-1 px-3 py-2 text-sm bg-green-50 text-green-600 rounded hover:bg-green-100 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Edit className="h-4 w-4" />
+                    <span>Edit</span>
+                  </button>
+                  {user.id !== currentUser.id && (
+                    <button
+                      onClick={() => handleDeleteUser(user)}
+                      className="px-3 py-2 text-sm bg-red-50 text-red-600 rounded hover:bg-red-100 transition-colors"
+                      title="Hapus"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
 
           {filteredUsers.length === 0 && (

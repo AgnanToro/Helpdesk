@@ -372,14 +372,14 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
                       onChange={(e) => onUpdateTicket(ticket.id, { status: e.target.value as any })}
                       className="ml-4 px-3 py-1 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="new">New</option>
-                      <option value="pending">Pending</option>
-                      <option value="validated">Validated</option>
-                      <option value="assigned">Assigned</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="completed">Completed</option>
-                      <option value="closed">Closed</option>
-                      <option value="rejected">Rejected</option>
+                      <option value="new">Baru</option>
+                      <option value="pending">Menunggu</option>
+                      <option value="validated">Terverifikasi</option>
+                      <option value="assigned">Ditugaskan</option>
+                      <option value="in_progress">Sedang Dikerjakan</option>
+                      <option value="completed">Selesai</option>
+                      <option value="closed">Ditutup</option>
+                      <option value="rejected">Ditolak</option>
                     </select>
                   )}
                 </div>
@@ -476,22 +476,22 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
                 disabled={currentPage === 1}
                 className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Previous
+                Sebelumnya
               </button>
               <button
                 onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Next
+                Berikutnya
               </button>
             </div>
             <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm text-gray-700">
-                  Showing <span className="font-medium">{indexOfFirstTicket + 1}</span> to{' '}
-                  <span className="font-medium">{Math.min(indexOfLastTicket, filteredTickets.length)}</span> of{' '}
-                  <span className="font-medium">{filteredTickets.length}</span> tickets
+                  Menampilkan <span className="font-medium">{indexOfFirstTicket + 1}</span> sampai{' '}
+                  <span className="font-medium">{Math.min(indexOfLastTicket, filteredTickets.length)}</span> dari{' '}
+                  <span className="font-medium">{filteredTickets.length}</span> tiket
                 </p>
               </div>
               <div>
@@ -501,7 +501,7 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
                     disabled={currentPage === 1}
                     className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Previous
+                    Sebelumnya
                   </button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                     <button
@@ -521,7 +521,7 @@ export const TicketList: React.FC<TicketListProps> = ({ tickets, currentUser, on
                     disabled={currentPage === totalPages}
                     className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Next
+                    Berikutnya
                   </button>
                 </nav>
               </div>

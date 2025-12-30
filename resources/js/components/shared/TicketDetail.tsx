@@ -283,28 +283,32 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({
 
         {/* Navigation/Breadcrumb di bawah header */}
         <div className="bg-white border-b border-gray-200 shadow-sm">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div className="flex items-center justify-between">
-              <nav className="flex items-center space-x-4">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              {/* Breadcrumb Navigation */}
+              <nav className="flex items-center space-x-2 overflow-x-auto">
                 <button 
                   onClick={onClose}
-                  className="flex items-center gap-2 text-blue-600 hover:text-blue-800 font-medium"
+                  className="flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-medium text-sm sm:text-base whitespace-nowrap"
                 >
-                  <Home className="h-4 w-4" />
-                  Dashboard
+                  <Home className="h-3.5 w-3.5 sm:h-4 sm:w-4 flex-shrink-0" />
+                  <span className="hidden sm:inline">Dashboard</span>
+                  <span className="sm:hidden">Home</span>
                 </button>
-                <ChevronRight className="h-4 w-4 text-gray-400" />
+                <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 flex-shrink-0" />
                 {currentUserRole === 'technician' && (
                   <>
-                    <span className="text-gray-600">My Assignments</span>
-                    <ChevronRight className="h-4 w-4 text-gray-400" />
+                    <span className="text-gray-600 text-sm sm:text-base whitespace-nowrap">My Assignments</span>
+                    <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 flex-shrink-0" />
                   </>
                 )}
-                <span className="text-gray-900 font-medium">Detail Ticket #{ticketId}</span>
+                <span className="text-gray-900 font-medium text-sm sm:text-base whitespace-nowrap">Detail Ticket #{ticketId}</span>
               </nav>
-              <div className="text-right">
-                <h2 className="text-xl font-bold text-gray-900">Detail Ticket</h2>
-                <p className="text-sm text-gray-600">Informasi lengkap aduan dan progress laporan</p>
+              
+              {/* Title - Hidden on mobile, shown on desktop */}
+              <div className="hidden lg:block text-right">
+                <h2 className="text-lg xl:text-xl font-bold text-gray-900">Detail Ticket</h2>
+                <p className="text-xs xl:text-sm text-gray-600">Informasi lengkap aduan dan progress laporan</p>
               </div>
             </div>
           </div>

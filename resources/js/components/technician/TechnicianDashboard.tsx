@@ -253,7 +253,7 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                   <input
                     type="text"
-                    placeholder="Search tickets..."
+                    placeholder="Cari tiket..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10 pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -280,7 +280,7 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
                 onChange={(e) => setFilterPriority(e.target.value)}
                 className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
-                <option value="all">All Priority</option>
+                <option value="all">Semua Prioritas</option>
                 <option value="urgent">Urgent</option>
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
@@ -306,43 +306,79 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
             <>
               {paginatedTickets.map((ticket) => (
                 <div key={ticket.id} className="bg-white rounded-lg shadow hover:shadow-md transition-shadow">
-                  <div className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <h3 className="text-lg font-semibold text-gray-900">{ticket.title}</h3>
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getPriorityColor(ticket.priority)}`}>
-                            {ticket.priority.toUpperCase()}
-                          </span>
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(ticket.status)}`}>
-                            {getStatusLabel(ticket.status)}
-                          </span>
+                  <div className="p-4 md:p-6">
+                    <div className="flex flex-col gap-4">
+                      {/* Header: Title & Badges */}
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-base md:text-lg font-semibold text-gray-900 mb-2 break-words">
+                            {ticket.title}
+                          </h3>
+                          <div className="flex flex-wrap gap-2">
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium border whitespace-nowrap ${getPriorityColor(ticket.priority)}`}>
+                              {ticket.priority.toUpperCase()}
+                            </span>
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium border whitespace-nowrap ${getStatusColor(ticket.status)}`}>
+                              {getStatusLabel(ticket.status)}
+                            </span>
+                          </div>
                         </div>
                         
-                        <p className="text-gray-600 mb-3">{ticket.description}</p>
-                        
-                        <div className="text-sm text-gray-500 space-y-1">
-                          <p><strong>Category:</strong> {ticket.category}</p>
-                          <p><strong>Submitted by:</strong> {ticket.submittedBy} ({ticket.unit})</p>
-                          <p><strong>Assigned:</strong> {new Date(ticket.assignedAt).toLocaleDateString()}</p>
-                          {ticket.adminNotes && <p><strong>Admin Notes:</strong> {ticket.adminNotes}</p>}
+                        {/* Action Buttons - Desktop */}
+                        <div className="hidden sm:flex flex-col gap-2 flex-shrink-0">
+                          <button
+                            onClick={() => setSelectedTicketDetail(parseInt(ticket.id))}
+                            className="flex items-center justify-center gap-1 px-3 py-1.5 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors whitespace-nowrap"
+                          >
+                            <Eye className="h-4 w-4" />
+                            Lihat Detail
+                          </button>
+                          
+                          <button
+                            onClick={() => toggleTicketExpansion(ticket.id)}
+                            className="flex items-center justify-center gap-1 px-3 py-1.5 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors whitespace-nowrap"
+                          >
+                            <FileText className="h-4 w-4" />
+                            Update Progress
+                            {expandedTickets.has(ticket.id) ? (
+                              <ChevronUp className="h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4" />
+                            )}
+                          </button>
                         </div>
                       </div>
+                      
+                      {/* Description */}
+                      <p className="text-sm md:text-base text-gray-600 break-words line-clamp-2">
+                        {ticket.description}
+                      </p>
+                      
+                      {/* Info Grid */}
+                      <div className="text-xs md:text-sm text-gray-500 space-y-1">
+                        <p className="truncate"><strong>Category:</strong> {ticket.category}</p>
+                        <p className="truncate" title={`${ticket.submittedBy} (${ticket.unit})`}>
+                          <strong>Submitted by:</strong> {ticket.submittedBy} ({ticket.unit})
+                        </p>
+                        <p><strong>Assigned:</strong> {new Date(ticket.assignedAt).toLocaleDateString()}</p>
+                        {ticket.adminNotes && (
+                          <p className="break-words"><strong>Admin Notes:</strong> {ticket.adminNotes}</p>
+                        )}
+                      </div>
 
-                      <div className="ml-6 flex flex-col gap-2">
-                        {/* Lihat Detail Button */}
+                      {/* Action Buttons - Mobile */}
+                      <div className="flex sm:hidden flex-col gap-2 pt-2 border-t border-gray-100">
                         <button
                           onClick={() => setSelectedTicketDetail(parseInt(ticket.id))}
-                          className="flex items-center gap-1 px-3 py-1 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200 transition-colors"
+                          className="flex items-center justify-center gap-2 px-4 py-2 text-sm bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
                         >
                           <Eye className="h-4 w-4" />
                           Lihat Detail
                         </button>
                         
-                        {/* Progress Report Toggle */}
                         <button
                           onClick={() => toggleTicketExpansion(ticket.id)}
-                          className="flex items-center gap-1 px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors"
+                          className="flex items-center justify-center gap-2 px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
                         >
                           <FileText className="h-4 w-4" />
                           Update Progress
@@ -360,7 +396,7 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
                   {expandedTickets.has(ticket.id) && (
                     <div className="border-t border-gray-200 bg-gray-50">
                       <div className="p-6">
-                        <h4 className="text-lg font-semibold text-gray-900 mb-4">Progress Reports</h4>
+                        <h4 className="text-lg font-semibold text-gray-900 mb-4">Laporan Progress</h4>
                         <ProgressReport 
                           ticketId={parseInt(ticket.id)} 
                           technicianId={user.id}
@@ -378,29 +414,29 @@ export const TechnicianDashboard: React.FC<TechnicianDashboardProps> = ({ user, 
               {/* Pagination Controls */}
               {totalPages > 1 && (
                 <div className="bg-white rounded-lg shadow p-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-gray-600">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <p className="text-xs sm:text-sm text-gray-600 text-center sm:text-left">
                       Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, filteredTickets.length)} of {filteredTickets.length} tickets
                     </p>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm text-gray-600">
+                      <span className="text-xs sm:text-sm text-gray-600">
                         Page {currentPage} of {totalPages}
                       </span>
-                      <div className="flex gap-2 ml-4">
+                      <div className="flex gap-2">
                         <button
                           onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                           disabled={currentPage === 1}
-                          className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+                          className="px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 transition-colors text-sm"
                         >
                           <ChevronLeft className="h-4 w-4" />
-                          Prev
+                          <span className="hidden sm:inline">Prev</span>
                         </button>
                         <button
                           onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                           disabled={currentPage === totalPages}
-                          className="px-4 py-2 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+                          className="px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 transition-colors text-sm"
                         >
-                          Next
+                          <span className="hidden sm:inline">Next</span>
                           <ChevronRight className="h-4 w-4" />
                         </button>
                       </div>

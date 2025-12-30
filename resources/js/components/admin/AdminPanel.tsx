@@ -74,14 +74,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ tickets, onUpdateTicket,
   // Calculate statistics from filtered data
   const stats = {
     total: filteredTickets.length,
-    new: filteredTickets.filter(t => t.status === 'new').length,
-    validated: filteredTickets.filter(t => t.status === 'validated').length,
-    assigned: filteredTickets.filter(t => t.status === 'assigned').length,
-    inProgress: filteredTickets.filter(t => t.status === 'in_progress').length,
-    closed: filteredTickets.filter(t => t.status === 'closed').length,
-    rejected: filteredTickets.filter(t => t.status === 'rejected').length,
-    urgent: filteredTickets.filter(t => t.priority === 'urgent').length,
-    high: filteredTickets.filter(t => t.priority === 'high').length
+    new: filteredTickets.filter(t => ['new', 'pending', 'validated'].includes(t.status.toLowerCase())).length,
+    inProgress: filteredTickets.filter(t => ['assigned', 'in_progress'].includes(t.status.toLowerCase())).length,
+    closed: filteredTickets.filter(t => ['completed', 'closed'].includes(t.status.toLowerCase())).length,
+    rejected: filteredTickets.filter(t => t.status.toLowerCase() === 'rejected').length,
+    urgent: filteredTickets.filter(t => t.priority.toLowerCase() === 'urgent').length,
+    high: filteredTickets.filter(t => t.priority.toLowerCase() === 'high').length
   };
 
   // Category breakdown
