@@ -27,11 +27,45 @@ const AppLayout: React.FC<{ currentUser: User | null; onLogout: () => void; chil
 function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [users, setUsers] = useState<User[]>([
-    { id: '1', name: 'AKP Budi Santoso', nrp: '12345678', unit: 'Reskrim', role: 'user' },
-    { id: '2', name: 'AKBP Siti Rahayu', nrp: '87654321', unit: 'TIK', role: 'admin' },
-    { id: '3', name: 'Bripka Dwi', nrp: '11223344', unit: 'IT', role: 'technician' }
-  ]);
+  const [users, setUsers] = useState<User[]>([]);
+
+  // Fetch user's tickets when user logs in
+  useEffect(() => {
+    const fetchUserTickets = async () => {
+      if (currentUser) {
+        try {
+          const token = localStorage.getItem('auth_token');
+          if (currentUser.role === 'admin') {
+            // Admin sees all tickets
+            const response = await fetch('/api/v1/aduans');
+            const data = await response.json();
+            if (data.success) {
+              setTickets(data.data);
+            }
+          } else if (currentUser.role === 'technician') {
+            // Technician sees assigned tickets
+            const response = await fetch(`/api/v1/technicians/${currentUser.id}/tickets`);
+            const data = await response.json();
+            if (data.success) {
+              setTickets(data.data);
+            }
+          } else {
+            // User sees only their tickets
+            const response = await fetch(`/api/v1/aduans?user_id=${currentUser.id}`);
+            const data = await response.json();
+            console.log('User tickets data:', data);
+            if (data.success) {
+              setTickets(data.data);
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching tickets:', error);
+        }
+      }
+    };
+
+    fetchUserTickets();
+  }, [currentUser]);
 
   const addUser = (user: Omit<User, 'id'>) => {
     setUsers(prev => [
@@ -48,38 +82,7 @@ function App() {
     setUsers(prev => prev.map(u => u.id === id ? { ...u, ...updates } : u));
   };
 
-  useEffect(() => {
-    const sampleTickets: Ticket[] = [
-      {
-        id: '1',
-        title: 'Koneksi Internet Lambat di Ruang Reskrim',
-        description: 'Koneksi internet sangat lambat sejak kemarin, mengganggu proses input data kasus',
-        category: 'Network',
-        priority: 'high',
-        status: 'in_progress',
-        submittedBy: 'AKP Budi Santoso',
-        assignedTo: 'IT Support Team',
-        createdAt: '2025-01-15T08:30:00Z',
-        updatedAt: '2025-01-15T10:15:00Z',
-        unit: 'Reskrim',
-        contactInfo: '0812-3456-7890'
-      },
-      {
-        id: '2',
-        title: 'Printer Canon di Ruang Admin Rusak',
-        description: 'Printer tidak bisa mencetak dokumen, indikator error menyala merah',
-        category: 'Hardware',
-        priority: 'medium',
-        status: 'open',
-        submittedBy: 'Brigadir Sari Dewi',
-        createdAt: '2025-01-15T09:45:00Z',
-        updatedAt: '2025-01-15T09:45:00Z',
-        unit: 'Administrasi',
-        contactInfo: '0813-9876-5432'
-      }
-    ];
-    setTickets(sampleTickets);
-  }, []);
+
 
   const handleLogin = (user: User) => {
     setCurrentUser(user);
@@ -89,22 +92,94 @@ function App() {
     setCurrentUser(null);
   };
 
-  const addTicket = (ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const newTicket: Ticket = {
-      ...ticket,
-      id: Date.now().toString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-    setTickets(prev => [newTicket, ...prev]);
+  const addTicket = async (ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt'>) => {
+    try {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/v1/aduans', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(ticket)
+      });
+      
+      if (response.ok) {
+        // Refresh tickets after adding new one
+        const fetchResponse = currentUser?.role === 'admin' 
+          ? await fetch('/api/v1/aduans')
+          : await fetch(`/api/v1/aduans?user_id=${currentUser?.id}`);
+        
+        const data = await fetchResponse.json();
+        if (data.success) {
+          setTickets(data.data);
+        }
+      }
+    } catch (error) {
+      console.error('Error adding ticket:', error);
+    }
   };
 
-  const updateTicket = (ticketId: string, updates: Partial<Ticket>) => {
-    setTickets(prev => prev.map(ticket => 
-      ticket.id === ticketId 
-        ? { ...ticket, ...updates, updatedAt: new Date().toISOString() }
-        : ticket
-    ));
+  const updateTicket = async (ticketId: string, updates: Partial<Ticket>) => {
+    try {
+      const token = localStorage.getItem('auth_token');
+      
+      // If only status is being updated, use the status-specific endpoint
+      if (Object.keys(updates).length === 1 && 'status' in updates) {
+        // Convert frontend status to backend format
+        const backendStatus = updates.status === 'closed' ? 'Closed' : 
+                             updates.status === 'in_progress' ? 'In_Progress' :
+                             updates.status === 'completed' ? 'Completed' :
+                             updates.status === 'assigned' ? 'Assigned' :
+                             updates.status === 'validated' ? 'Validated' :
+                             updates.status === 'pending' ? 'Pending' :
+                             updates.status === 'rejected' ? 'Rejected' :
+                             updates.status === 'new' ? 'New' : updates.status;
+                             
+        const response = await fetch(`/api/v1/aduans/${ticketId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ status: backendStatus })
+        });
+        
+        if (response.ok) {
+          // Update local state only if API call succeeds
+          setTickets(prev => prev.map(ticket => 
+            ticket.id === ticketId 
+              ? { ...ticket, ...updates, updatedAt: new Date().toISOString() }
+              : ticket
+          ));
+        } else {
+          console.error('Failed to update ticket status:', response.statusText);
+        }
+      } else {
+        // For other updates, use the general update endpoint
+        const response = await fetch(`/api/v1/aduans/${ticketId}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(updates)
+        });
+        
+        if (response.ok) {
+          // Update local state only if API call succeeds
+          setTickets(prev => prev.map(ticket => 
+            ticket.id === ticketId 
+              ? { ...ticket, ...updates, updatedAt: new Date().toISOString() }
+              : ticket
+          ));
+        } else {
+          console.error('Failed to update ticket:', response.statusText);
+        }
+      }
+    } catch (error) {
+      console.error('Error updating ticket:', error);
+    }
   };
 
   return (

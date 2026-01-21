@@ -14,15 +14,15 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'nrp' => 'required|string',
             'password' => 'required',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::where('nip_nrp', $request->nrp)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
             throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
+                'nrp' => ['The provided credentials are incorrect.'],
             ]);
         }
 
@@ -36,7 +36,9 @@ class AuthController extends Controller
                 'nrp' => $user->nip_nrp,
                 'email' => $user->email,
                 'role' => $user->role,
-                'unit' => $user->unit->nama_unit ?? null,
+                'unit' => $user->role === 'technician' && $user->specialistTeam ? 
+                    $user->specialistTeam->nama_team : 
+                    ($user->unit->nama_unit ?? null),
             ],
             'token' => $token,
         ]);
@@ -105,5 +107,36 @@ class AuthController extends Controller
                 'unit' => $user->unit->nama_unit ?? null,
             ],
         ]);
+    }
+
+    public function getDatabaseUsers()
+    {
+        try {
+            // Ambil beberapa user dari database untuk ditampilkan di login form
+            $users = User::with(['unit', 'specialistTeam'])
+                ->whereIn('role', ['admin', 'technician', 'pelapor'])
+                ->take(6) // Ambil 6 user untuk contoh
+                ->get()
+                ->map(function ($user) {
+                    return [
+                        'role' => ucfirst($user->role),
+                        'nrp' => $user->nip_nrp,
+                        'name' => $user->nama_lengkap,
+                        'unit' => $user->specialistTeam ? $user->specialistTeam->nama_team : ($user->unit->nama_unit ?? 'TIK'),
+                        'team_color' => $user->specialistTeam ? $user->specialistTeam->color : '#6B7280'
+                    ];
+                });
+
+            return response()->json([
+                'success' => true,
+                'data' => $users
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error fetching users',
+                'data' => []
+            ], 500);
+        }
     }
 }

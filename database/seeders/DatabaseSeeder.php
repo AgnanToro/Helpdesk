@@ -13,11 +13,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            AdminSeeder::class,                  // 1. Create admin first
+            SpecialistTeamSeeder::class,         // 2. Create teams
+            UpdatedTechnicianSeeder::class,      // 3. Create technicians
+            HelpdeskSeeder::class,               // 4. Last: Create units, categories, sample tickets
         ]);
     }
 }

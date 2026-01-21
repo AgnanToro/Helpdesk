@@ -45,30 +45,14 @@ return new class extends Migration {
             $table->foreign('kategori_id')->references('kategori_id')->on('kategori');
         });
 
-        Schema::create('lampiran', function (Blueprint $table) {
-            $table->increments('lampiran_id');
-            $table->unsignedInteger('aduan_id');
-            $table->string('file_name', 255);
-            $table->string('file_path', 255);
-            $table->dateTime('uploaded_at');
-            $table->foreign('aduan_id')->references('aduan_id')->on('aduan');
-        });
+       
 
-        Schema::create('tindak_lanjut', function (Blueprint $table) {
-            $table->increments('tindak_id');
-            $table->unsignedInteger('aduan_id');
-            $table->unsignedInteger('user_id');
-            $table->text('deskripsi')->nullable();
-            $table->timestamp('tanggal');
-            $table->foreign('aduan_id')->references('aduan_id')->on('aduan');
-            $table->foreign('user_id')->references('user_id')->on('user');
-        });
+       
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('tindak_lanjut');
-        Schema::dropIfExists('lampiran');
+       
         Schema::dropIfExists('aduan');
         Schema::dropIfExists('kategori');
         Schema::dropIfExists('user');

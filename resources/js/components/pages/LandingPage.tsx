@@ -22,25 +22,39 @@ export const LandingPage: React.FC = () => {
       
 
       
-      {/* Pattern icon teknologi sederhana */}
-      <div className="fixed inset-0 z-0 opacity-20 pointer-events-none">
-        <div className="absolute top-16 left-16 text-blue-400 text-4xl transform rotate-12 hover:scale-110 transition-transform">🛡️</div>
-        <div className="absolute top-32 right-24 text-indigo-500 text-3xl transform -rotate-12">⚙️</div>
-        <div className="absolute bottom-32 left-24 text-cyan-500 text-4xl transform rotate-45">💻</div>
-        <div className="absolute bottom-16 right-16 text-sky-500 text-3xl transform -rotate-45">📞</div>
-        <div className="absolute top-48 left-1/2 text-blue-600 text-2xl transform rotate-90">�</div>
-        <div className="absolute bottom-48 right-1/3 text-indigo-400 text-4xl transform -rotate-30">📋</div>
-        <div className="absolute top-24 right-1/3 text-cyan-400 text-3xl transform rotate-60">🔍</div>
-        <div className="absolute bottom-24 left-1/3 text-sky-600 text-2xl transform -rotate-60">⚡</div>
-        <div className="absolute top-8 left-1/3 text-blue-500 text-2xl transform rotate-30">🖥️</div>
-        <div className="absolute bottom-8 left-16 text-indigo-600 text-3xl transform -rotate-15">📱</div>
-        <div className="absolute top-64 right-16 text-cyan-600 text-2xl transform rotate-75">�</div>
-        <div className="absolute bottom-64 right-1/2 text-sky-400 text-3xl transform -rotate-45">💡</div>
-        <div className="absolute top-40 left-8 text-blue-300 text-2xl transform rotate-15">🌐</div>
-        <div className="absolute bottom-40 right-8 text-indigo-300 text-3xl transform -rotate-30">🔒</div>
-        <div className="absolute top-56 right-8 text-cyan-300 text-2xl transform rotate-45">📊</div>
-        <div className="absolute bottom-56 left-8 text-sky-300 text-3xl transform -rotate-15">�</div>
+      {/* Animated Floating Bubbles */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        {/* Large Bubbles */}
+        <div className="absolute top-20 left-16 w-16 h-16 bg-blue-200/30 rounded-full animate-float-slow"></div>
+        <div className="absolute top-32 right-24 w-12 h-12 bg-indigo-200/25 rounded-full animate-float-medium"></div>
+        <div className="absolute bottom-32 left-24 w-20 h-20 bg-cyan-200/20 rounded-full animate-float-slow"></div>
+        <div className="absolute bottom-16 right-16 w-14 h-14 bg-sky-200/30 rounded-full animate-float-fast"></div>
+        
+        {/* Medium Bubbles */}
+        <div className="absolute top-48 left-1/2 w-10 h-10 bg-blue-300/25 rounded-full animate-float-medium"></div>
+        <div className="absolute bottom-48 right-1/3 w-8 h-8 bg-indigo-300/30 rounded-full animate-float-slow"></div>
+        <div className="absolute top-24 right-1/3 w-12 h-12 bg-cyan-300/20 rounded-full animate-float-fast"></div>
+        <div className="absolute bottom-24 left-1/3 w-6 h-6 bg-sky-300/35 rounded-full animate-float-medium"></div>
+        
+        {/* Small Bubbles */}
+        <div className="absolute top-8 left-1/3 w-4 h-4 bg-blue-400/40 rounded-full animate-float-fast"></div>
+        <div className="absolute bottom-8 left-16 w-6 h-6 bg-indigo-400/30 rounded-full animate-float-slow"></div>
+        <div className="absolute top-64 right-16 w-8 h-8 bg-cyan-400/25 rounded-full animate-float-medium"></div>
+        <div className="absolute bottom-64 right-1/2 w-10 h-10 bg-sky-400/20 rounded-full animate-float-fast"></div>
+        
+        {/* Extra Small Bubbles */}
+        <div className="absolute top-40 left-8 w-3 h-3 bg-blue-500/45 rounded-full animate-float-medium"></div>
+        <div className="absolute bottom-40 right-8 w-5 h-5 bg-indigo-500/35 rounded-full animate-float-slow"></div>
+        <div className="absolute top-56 right-8 w-4 h-4 bg-cyan-500/40 rounded-full animate-float-fast"></div>
+        <div className="absolute bottom-56 left-8 w-7 h-7 bg-sky-500/25 rounded-full animate-float-medium"></div>
+        
+        {/* Additional floating bubbles for fullness */}
+        <div className="absolute top-12 right-12 w-9 h-9 bg-blue-100/30 rounded-full animate-float-slow"></div>
+        <div className="absolute bottom-12 left-12 w-11 h-11 bg-indigo-100/25 rounded-full animate-float-fast"></div>
+        <div className="absolute top-36 left-36 w-5 h-5 bg-cyan-100/35 rounded-full animate-float-medium"></div>
+        <div className="absolute bottom-36 right-36 w-6 h-6 bg-sky-100/20 rounded-full animate-float-slow"></div>
       </div>
+      
       <main className="flex flex-1 items-center justify-center relative z-20 pt-16 pb-32 md:pb-20 px-4">
         <div className="flex flex-col items-center w-full max-w-lg gap-4 md:gap-6">
           {/* Logo POLDA tanpa background circle */}
